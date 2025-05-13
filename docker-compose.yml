@@ -1,0 +1,34 @@
+version: "3.8"
+
+services:
+  users-db:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=example
+      - MYSQL_DATABASE=clearSKY_users
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./user_management_microservice/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - users_db_data:/var/lib/mysql
+
+  users-service:
+    build: 
+      context: ./user_management_microservice
+      dockerfile: Dockerfile
+
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - DB_HOST=users-db
+      - DB_USER=root
+      - DB_PASSWORD=example
+      - DB_NAME=clearSKY_users
+      - DB_PORT=3306
+    depends_on:
+      - users-db
+
+volumes:
+  users_db_data:
