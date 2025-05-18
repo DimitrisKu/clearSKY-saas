@@ -45,4 +45,86 @@ async function login(req, res) {
 
 
 
-module.exports = { login };
+async function register(req, res) {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+        return res.status(400).json({ error: "Missing username or password" });
+    }
+
+    try {
+        const connection = await pool.getConnection();
+
+        // Check if user already exists
+        const existingUsers = await connection.query("SELECT * FROM users WHERE username = ?", [username]);
+        if (existingUsers.length !== 0) {
+            connection.release();
+            return res.json({ error: "Account already exists! Please log in instead" });
+        }
+
+        //ΕΔΩ ΠΡΕΠΕΙ ΝΑ ΕΛΕΓΧΕΤΑΙ Ο ΑΜ 
+        const hash = crypto.createHash('sha256').update(password).digest('hex');
+
+        const result = await connection.execute(
+            "INSERT INTO users (username, password_hash) VALUES (?, ?);",
+            [username, hash]
+        );
+        connection.release();
+
+        const userId = result.insertId || 0; 
+
+        const token = jwt.sign(
+            { id: userId.id, username: userId.username },
+            JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+
+
+        res.json({ message: "User registered successfully", token });
+
+
+    } catch (err) {
+        res.status(500).json({ error: err.message || "Unknown error" });
+    }
+}
+
+async function logout(req, res) {
+    const token = req.header("X-OBSERVATORY-AUTH"); 
+    if (!token) {
+        return res.status(401).json({ error: "Missing token" }); 
+    }
+
+    try {
+        // 🔹 Verify token
+        const decoded = jwt.verify(token, JWT_SECRET);
+        
+        // 🔹 Connect to DB
+        const connection = await pool.getConnection();
+
+        const [rows] = await connection.execute(
+            "SELECT * FROM blacklisted_tokens WHERE token = ? LIMIT 1",
+            [token]
+        );
+
+        if (rows.length > 0) {
+            return res.status(401).json({ error: "Token is blacklisted. Please log in again." });
+        }
+    
+
+        await connection.execute(
+            "INSERT INTO blacklisted_tokens (token) VALUES (?)",
+            [token]
+        );
+
+        connection.release();
+        connection.release();
+        res.sendStatus(200); 
+    } catch (error) {
+        return res.status(401).json({ error: "Invalid or expired token" });
+    }
+}
+
+
+
+
+module.exports = { login, register, logout };
