@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { getConnection, dbConfig } = require('./db');
+const pool = require('./db');
 
 const JWT_SECRET = process.env.JWT_SECRET || "your_secret_key";
 
@@ -12,8 +12,8 @@ async function login(req, res) {
     }
 
     try {
-        const connection = await getConnection();
-        const [results] = await connection.execute("SELECT * FROM users WHERE username = ?", [username]);
+        const connection = await pool.getConnection();
+        const results = await connection.execute("SELECT * FROM users WHERE username = ?", [username]);
         connection.release();
 
         if (results.length === 0) {
