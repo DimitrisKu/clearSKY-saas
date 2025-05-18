@@ -1,17 +1,20 @@
 FROM node:20.19.1-bullseye
 
-# Set workdir
+# Ορίζουμε το working directory
 WORKDIR /usr/src/app
 
-# Copy package files and install dependencies
+# Αντιγραφή μόνο package αρχείων για caching
 COPY package*.json ./
+
+# Εγκατάσταση εξαρτήσεων
 RUN npm install
 
-# Copy the rest of the code
-COPY . .
+# Δε χρειάζεται COPY . . — θα γίνει μέσω volume στο docker-compose
 
-# Expose port
+# Εξαγωγή θύρας
 EXPOSE 3000
 
-# Start the application
-CMD ["npm", "start"]
+# Εκκίνηση με nodemon
+CMD ["npm", "run", "dev"]
+
+
