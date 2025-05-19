@@ -11,5 +11,5 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-INSERT INTO users (username, student_id)
+INSERT INTO users (username, password_hash)
 VALUES ('el21081', SHA2('031000101', 256));

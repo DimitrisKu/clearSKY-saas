@@ -4,7 +4,7 @@ const cors = require('cors');
 const port = 3000;
 
 const authRoutes = require('./auth');
-require('dotenv').config(); // Load environment variables
+
 
 app.use(express.json());
 app.use(cors());
