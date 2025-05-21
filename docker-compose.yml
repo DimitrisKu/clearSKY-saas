@@ -25,6 +25,7 @@ services:
       - DB_PASSWORD=example
       - DB_NAME=clearSKY_users
       - DB_PORT=3306
+      - JWT_SECRET=my_ultra_secret_key_489!@#ABC
     depends_on:
       - users-db
     volumes:

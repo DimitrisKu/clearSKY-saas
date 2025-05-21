@@ -1,21 +1,35 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import React from 'react';
+import React from "react";
+import { Routes, Route } from "react-router-dom";
+import Login from "./pages/auth/Login";
+import Dashboard from "./pages/institution/Dashboard";
+import UserManagement from "./pages/institution/UserManagement";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 
 function App() {
   return (
     <Routes>
-      {/* Redirect από το / στο /login */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<Login />} />
 
+      <Route
+        path="/institution/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["institution"]}>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
 
-      {/* Login page */}
-      <Route path="/login" element={<Login />} />
+      <Route
+        path="/institution/user-management"
+        element={
+          <ProtectedRoute allowedRoles={["institution"]}>
+            <UserManagement />
+          </ProtectedRoute>
+        }
+      />
 
-      {/* Προστατευμένη σελίδα */}
-      <Route path="/dashboard" element={<Dashboard />} />
+      <Route path="*" element={<div>404 - Page not found</div>} />
     </Routes>
   );
 }

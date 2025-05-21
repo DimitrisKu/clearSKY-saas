@@ -5,8 +5,9 @@ const port = 3000;
 
 const authRoutes = require('./auth');
 
+
 app.use(cors({
-  origin: 'http://frontend:5173',  // << Όνομα του frontend service
+  origin: 'http://localhost:5173', // Vite frontend
   credentials: true,
 }));
 

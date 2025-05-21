@@ -1,0 +1,52 @@
+/* Base container */
+.user-management {
+  @apply p-6 max-w-md mx-auto;
+}
+
+.user-management h2 {
+  @apply text-2xl font-bold mb-4;
+}
+
+.user-button {
+  @apply px-4 py-2 rounded w-full;
+}
+
+.select-role-button {
+  @apply bg-blue-600 text-white user-button text-left;
+}
+
+.select-option {
+  @apply px-4 py-2 hover:bg-gray-100 cursor-pointer;
+}
+
+.input-field {
+  @apply w-full border p-2 rounded;
+}
+
+.action-buttons {
+  @apply flex gap-2 mb-6;
+}
+
+.add-user-button {
+  @apply bg-green-600 text-white user-button;
+}
+
+.change-password-button {
+  @apply bg-yellow-500 text-white user-button;
+}
+
+.password-form {
+  @apply p-4 border rounded bg-gray-50 space-y-4;
+}
+
+.submit-password-button {
+  @apply bg-blue-600 text-white user-button;
+}
+
+.message-success {
+  @apply text-green-600 mb-2;
+}
+
+.message-error {
+  @apply text-red-600 mb-2;
+}

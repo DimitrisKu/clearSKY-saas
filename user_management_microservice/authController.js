@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const pool = require('./db');
+const { connect } = require('http2');
 
 const JWT_SECRET = process.env.JWT_SECRET || "your_secret_key";
 
@@ -31,12 +32,16 @@ async function login(req, res) {
 
         // Generate JWT token
         const token = jwt.sign(
-            { id: user.id, username: user.username },
+            {
+                id: user.id,
+                username: user.username,
+                role: user.user_role // καλό να μπει και αυτό εδώ για να αποφύγεις extra queries
+            },
             JWT_SECRET,
             { expiresIn: '1h' }
         );
 
-        res.json({ token });
+        res.json({ token, role: user.user_role });
     } catch (err) {
         console.error("Database error:", err);
         res.status(500).json({ error: "Database error" });
@@ -101,19 +106,21 @@ async function logout(req, res) {
         return res.status(401).json({ error: "Missing token" }); 
     }
 
+    let connection;
+
     try {
         // 🔹 Verify token
         const decoded = jwt.verify(token, JWT_SECRET);
         
         // 🔹 Connect to DB
-        const connection = await pool.getConnection();
+        connection = await pool.getConnection();
 
-        const [rows] = await connection.execute(
+        const results = await connection.execute(
             "SELECT * FROM blacklisted_tokens WHERE token = ? LIMIT 1",
             [token]
         );
 
-        if (rows.length > 0) {
+        if (results.length > 0) {
             return res.status(401).json({ error: "Token is blacklisted. Please log in again." });
         }
     
@@ -123,11 +130,13 @@ async function logout(req, res) {
             [token]
         );
 
-        connection.release();
-        connection.release();
         res.sendStatus(200); 
     } catch (error) {
+        console.error("JWT verification error:", error); // 👈 πρόσθεσε αυτό
         return res.status(401).json({ error: "Invalid or expired token" });
+    } finally {
+        // ✅ Always release connection if it was acquired
+        if (connection) connection.release();
     }
 }
 

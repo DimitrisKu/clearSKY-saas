@@ -1,8 +1,9 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://users-service:3000/api', // << Όνομα του backend service
-  withCredentials: true,                // Για cookies/sessions
+  baseURL: "http://localhost:3000/api",
+  withCredentials: true,
 });
+
 
 export default api;
