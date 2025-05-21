@@ -4,7 +4,6 @@ const cors = require('cors');
 const port = 3000;
 
 const authRoutes = require('./auth');
-const cors = require('cors');
 
 app.use(cors({
   origin: 'http://frontend:5173',  // << Όνομα του frontend service

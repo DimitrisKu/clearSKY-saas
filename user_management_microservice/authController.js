@@ -62,6 +62,13 @@ async function register(req, res) {
             return res.json({ error: "Account already exists! Please log in instead" });
         }
 
+        const valid_username = await connection.query("SELECT * FROM valid_usernames WHERE username = ?", [username]);
+        if (valid_username.length == 0) {
+            connection.release();
+            return res.json({ error: "Insert valid username" });
+        }
+
+
         //ΕΔΩ ΠΡΕΠΕΙ ΝΑ ΕΛΕΓΧΕΤΑΙ Ο ΑΜ 
         const hash = crypto.createHash('sha256').update(password).digest('hex');
 

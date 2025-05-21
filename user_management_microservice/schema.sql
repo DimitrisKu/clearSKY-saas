@@ -21,3 +21,11 @@ CREATE TABLE blacklisted_tokens (
     token TEXT NOT NULL
 );
 
+
+CREATE TABLE IF NOT EXISTS valid_usernames (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL
+);
+
+INSERT INTO valid_usernames (username)
+VALUES ('el21082');
