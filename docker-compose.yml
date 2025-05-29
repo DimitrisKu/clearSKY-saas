@@ -2,6 +2,21 @@ version: '3.8'
 
 services:
   # Users Database (MariaDB)
+
+  api-gateway:
+    build:
+      context: ./api_gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - JWT_SECRET=your_secret_key
+    depends_on:
+      - users-service
+    volumes:
+      - ./api_gateway:/usr/src/app
+
+
+  
   users-db:
     image: mariadb:10.11
     restart: always
@@ -28,7 +43,7 @@ services:
       - DB_PASSWORD=example
       - DB_NAME=clearSKY_users
       - DB_PORT=3306
-      - JWT_SECRET=my_ultra_secret_key_489!@#ABC
+      - JWT_SECRET=your_secret_key
     depends_on:
       - users-db
     volumes:
@@ -36,38 +51,6 @@ services:
       - /usr/src/app/node_modules
 
   # Grades Microservice (Initial Grades)
-  grades-service:
-    build:
-      context: ./grades_microservice
-      dockerfile: Dockerfile
-    restart: always
-    ports:
-      - "4000:4000"
-    environment:
-      - DB_HOST=grades-db
-      - DB_USER=root
-      - DB_PASSWORD=example
-      - DB_NAME=clearSKY_grades
-      - DB_PORT=3306
-      # Add other environment variables as needed
-    depends_on:
-      - grades-db
-    volumes:
-      - ./grades_microservice:/usr/src/app
-      - /usr/src/app/node_modules
-
-  # Grades Database (MariaDB)
-  grades-db:
-    image: mariadb:10.11
-    restart: always
-    environment:
-      - MYSQL_ROOT_PASSWORD=example
-      - MYSQL_DATABASE=clearSKY_grades
-    ports:
-      - "3308:3306"
-    volumes:
-      - ./grades_microservice/schema.sql:/docker-entrypoint-initdb.d/schema.sql
-      - grades_db_data:/var/lib/mysql
 
   # Frontend Service (e.g., React, Vite)
   frontend:
@@ -84,3 +67,5 @@ services:
 volumes:
   users_db_data:
   grades_db_data:
+
+

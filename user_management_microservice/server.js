@@ -1,26 +1,23 @@
 const express = require('express');
-const app = express();
 const cors = require('cors');
+const authController = require('./authController');
+
+const app = express();
 const port = 3000;
 
-const authRoutes = require('./auth');
-
-
-app.use(cors({
-  origin: 'http://localhost:5173', // Vite frontend
-  credentials: true,
-}));
-
-
-
 app.use(express.json());
+app.use(cors());
 app.use(express.urlencoded({ extended: true }));
-app.get('/', (req, res) => {
-  res.send('✅ API is running');
-});
-app.use('/api', authRoutes);
 
+app.get('/', (req, res) => {
+  res.send('✅ User microservice is running');
+});
+
+// Public routes (called via gateway)
+app.post('/api/login', authController.login);
+app.post('/api/logout', authController.logout);
+app.post('/api/register', authController.register);
 
 app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+  console.log(`User service listening at http://localhost:${port}`);
 });

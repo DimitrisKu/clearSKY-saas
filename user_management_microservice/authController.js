@@ -35,7 +35,8 @@ async function login(req, res) {
             {
                 id: user.id,
                 username: user.username,
-                role: user.user_role // καλό να μπει και αυτό εδώ για να αποφύγεις extra queries
+                role: user.user_role,
+                institution: user.institution // καλό να μπει και αυτό εδώ για να αποφύγεις extra queries
             },
             JWT_SECRET,
             { expiresIn: '1h' }
@@ -50,55 +51,71 @@ async function login(req, res) {
 
 
 
+
 async function register(req, res) {
-    const { username, password } = req.body;
+  const token = req.header("X-OBSERVATORY-AUTH");
+  if (!token) return res.status(401).json({ error: "Unauthorized: Missing token" });
 
-    if (!username || !password) {
-        return res.status(400).json({ error: "Missing username or password" });
+  let requester;
+  try {
+    requester = jwt.verify(token, JWT_SECRET);
+  } catch (err) {
+    return res.status(401).json({ error: "Invalid or expired token" });
+  }
+
+  const { username, password, role, student_id } = req.body;
+
+  if (!username || !password || !role) {
+    return res.status(400).json({ error: "Missing username, password, or role" });
+  }
+
+  // Role enforcement
+  if (requester.role === 'institution') {
+    if (!['student', 'instructor'].includes(role)) {
+      return res.status(403).json({ error: "Institutions can only register students or instructors" });
+    }
+    if (role === 'student' && !student_id) {
+      return res.status(400).json({ error: "Student ID required for student registration" });
+    }
+  } else {
+    return res.status(403).json({ error: "Only institutions or admins can register users" });
+  }
+
+  try {
+    const connection = await pool.getConnection();
+
+    // Check if username already exists
+    const existing = await connection.query("SELECT * FROM users WHERE username = ?", [username]);
+    if (existing.length > 0) {
+      connection.release();
+      return res.status(409).json({ error: "Account already exists" });
     }
 
-    try {
-        const connection = await pool.getConnection();
-
-        // Check if user already exists
-        const existingUsers = await connection.query("SELECT * FROM users WHERE username = ?", [username]);
-        if (existingUsers.length !== 0) {
-            connection.release();
-            return res.json({ error: "Account already exists! Please log in instead" });
-        }
-
-        const valid_username = await connection.query("SELECT * FROM valid_usernames WHERE username = ?", [username]);
-        if (valid_username.length == 0) {
-            connection.release();
-            return res.json({ error: "Insert valid username" });
-        }
 
 
-        //ΕΔΩ ΠΡΕΠΕΙ ΝΑ ΕΛΕΓΧΕΤΑΙ Ο ΑΜ 
-        const hash = crypto.createHash('sha256').update(password).digest('hex');
+    const hash = crypto.createHash('sha256').update(password).digest('hex');
 
-        const result = await connection.execute(
-            "INSERT INTO users (username, password_hash) VALUES (?, ?);",
-            [username, hash]
-        );
-        connection.release();
+    // Construct user data based on role
+    let query, params;
+    if (role === 'student') {
+      query = `INSERT INTO users (username, password_hash, user_role, student_id, institution) VALUES (?, ?, ?, ?, ?)`;
+      params = [username, hash, role, student_id, requester.institution];
+    } else if (role === 'instructor') {
+      query = `INSERT INTO users (username, password_hash, user_role, institution) VALUES (?, ?, ?, ?)`;
+      params = [username, hash, role, requester.institution];
+    } 
+    await connection.execute(query, params);
+    connection.release();
 
-        const userId = result.insertId || 0; 
+    res.json({ message: `User '${username}' registered successfully as ${role}` });
 
-        const token = jwt.sign(
-            { id: userId.id, username: userId.username },
-            JWT_SECRET,
-            { expiresIn: '1h' }
-        );
-
-
-        res.json({ message: "User registered successfully", token });
-
-
-    } catch (err) {
-        res.status(500).json({ error: err.message || "Unknown error" });
-    }
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: err.message || "Database error" });
+  }
 }
+
+
 
 async function logout(req, res) {
     const token = req.header("X-OBSERVATORY-AUTH"); 
