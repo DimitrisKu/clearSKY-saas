@@ -1,0 +1,37 @@
+const express = require('express');
+const cors = require('cors');
+const multer = require('multer');
+const { postGrades } = require('./gradesController');
+
+const app = express();
+const port = process.env.PORT || 4000;
+
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+const upload = multer({ dest: 'uploads/' });
+
+app.get('/', (req, res) => {
+  res.send('Grades microservice is running');
+});
+
+app.post('/grades/upload/initial', upload.single('file'), (req, res) => {
+  req.body.status = 'initial';
+  if (!req.headers['x-user-id']) {
+    return res.status(401).json({ error: 'Unauthorized: Missing x-user-id' });
+  }
+  postGrades(req, res);
+});
+
+app.post('/grades/upload/final', upload.single('file'), (req, res) => {
+  req.body.status = 'final';
+  if (!req.headers['x-user-id']) {
+    return res.status(401).json({ error: 'Unauthorized: Missing x-user-id' });
+  }
+  postGrades(req, res);
+});
+
+app.listen(port, () => {
+  console.log(` Grades service running at http://localhost:${port}`);
+});

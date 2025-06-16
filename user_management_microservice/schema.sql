@@ -13,7 +13,7 @@ CREATE TABLE users (
 );
 
 INSERT INTO users (username, password_hash, user_role, institution)
-VALUES ('el21081', SHA2('031000101', 256), 'institution', "ECE NTUA");
+VALUES ('test-institution', SHA2('12345', 256), 'institution', "ECE NTUA");
 
 DROP TABLE IF EXISTS `blacklisted_tokens`;
 
@@ -24,10 +24,4 @@ CREATE TABLE blacklisted_tokens (
 );
 
 
-CREATE TABLE IF NOT EXISTS valid_usernames (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) UNIQUE NOT NULL
-);
 
-INSERT INTO valid_usernames (username)
-VALUES ('el21082');

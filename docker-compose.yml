@@ -1,4 +1,3 @@
-version: '3.8'
 
 services:
   # Users Database (MariaDB)
@@ -51,6 +50,38 @@ services:
       - /usr/src/app/node_modules
 
   # Grades Microservice (Initial Grades)
+  grades-db:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=example
+      - MYSQL_DATABASE=clearSKY_grades
+    ports:
+      - "3308:3306"
+    volumes:
+      - ./grades_management_microservice/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - grades_db_data:/var/lib/mysql
+
+  grades-service:
+    build:
+      context: ./grades_management_microservice
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "4000:4000"
+    environment:
+      - DB_HOST=grades-db
+      - DB_USER=root
+      - DB_PASSWORD=example
+      - DB_NAME=clearSKY_grades
+      - DB_PORT=3306
+    depends_on:
+      - grades-db
+    command: npm start
+    volumes:
+      - ./grades_management_microservice:/usr/src/app
+      - /usr/src/app/node_modules
+
 
   # Frontend Service (e.g., React, Vite)
   frontend:

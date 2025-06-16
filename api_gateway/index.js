@@ -5,7 +5,7 @@ require('dotenv').config();
 
 const app = express();
 const PORT = 8080;
-const JWT_SECRET = process.env.JWT_SECRET || 'your_secret_key';
+const JWT_SECRET = process.env.JWT_SECRET ;
 
 // Middleware: verify token
 function verifyToken(req, res, next) {
@@ -32,27 +32,47 @@ function allowRoles(...roles) {
   };
 }
 
-// 💬 Public routes
 app.use('/auth/login', createProxyMiddleware({
   target: 'http://users-service:3000',
   changeOrigin: true,
   pathRewrite: { '^/auth': '/api' }
 }));
 
-// 🔐 Protected: Register (only institution and admin allowed)
 app.use('/auth/register', verifyToken, allowRoles('institution'), createProxyMiddleware({
   target: 'http://users-service:3000',
   changeOrigin: true,
   pathRewrite: { '^/auth': '/api' }
 }));
 
-// 🔐 Protected: Logout (any authenticated user)
 app.use('/auth/logout', verifyToken, createProxyMiddleware({
   target: 'http://users-service:3000',
   changeOrigin: true,
   pathRewrite: { '^/auth': '/api' }
 }));
 
+app.use('/grades/upload/initial', verifyToken, allowRoles('instructor'), createProxyMiddleware({
+  target: 'http://grades-service:4000',
+  changeOrigin: true,
+  pathRewrite: { '^/grades': '/grades' },
+  onProxyReq: (proxyReq, req) => {
+     console.log('API Gateway decoded user:', req.user);
+    proxyReq.setHeader('x-user-id', req.user?.id);
+    proxyReq.setHeader('x-user-username', req.user?.username);
+  }
+}));
+
+
+app.use('/grades/upload/final', verifyToken, allowRoles('instructor'), createProxyMiddleware({
+  target: 'http://grades-service:4000',
+  changeOrigin: true,
+  pathRewrite: { '^/grades': '/grades' },
+  onProxyReq: (proxyReq, req) => {
+    proxyReq.setHeader('x-user-id', req.user?.id);
+    proxyReq.setHeader('x-user-username', req.user?.username);
+  }
+}));
+
+
 app.listen(PORT, () => {
-  console.log(`🛡️ API Gateway running at http://localhost:${PORT}`);
+  console.log(`API Gateway running at http://localhost:${PORT}`);
 });

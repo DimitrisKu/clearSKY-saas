@@ -23,20 +23,18 @@ async function login(req, res) {
 
         const user = results[0];
 
-        // Hash the password using crypto's SHA256
         const hash = crypto.createHash('sha256').update(password).digest('hex');
 
         if (hash !== user.password_hash) {
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
-        // Generate JWT token
         const token = jwt.sign(
             {
                 id: user.id,
                 username: user.username,
                 role: user.user_role,
-                institution: user.institution // καλό να μπει και αυτό εδώ για να αποφύγεις extra queries
+                institution: user.institution 
             },
             JWT_SECRET,
             { expiresIn: '1h' }
@@ -69,7 +67,6 @@ async function register(req, res) {
     return res.status(400).json({ error: "Missing username, password, or role" });
   }
 
-  // Role enforcement
   if (requester.role === 'institution') {
     if (!['student', 'instructor'].includes(role)) {
       return res.status(403).json({ error: "Institutions can only register students or instructors" });
@@ -84,7 +81,6 @@ async function register(req, res) {
   try {
     const connection = await pool.getConnection();
 
-    // Check if username already exists
     const existing = await connection.query("SELECT * FROM users WHERE username = ?", [username]);
     if (existing.length > 0) {
       connection.release();
@@ -95,7 +91,6 @@ async function register(req, res) {
 
     const hash = crypto.createHash('sha256').update(password).digest('hex');
 
-    // Construct user data based on role
     let query, params;
     if (role === 'student') {
       query = `INSERT INTO users (username, password_hash, user_role, student_id, institution) VALUES (?, ?, ?, ?, ?)`;
@@ -126,10 +121,8 @@ async function logout(req, res) {
     let connection;
 
     try {
-        // 🔹 Verify token
         const decoded = jwt.verify(token, JWT_SECRET);
         
-        // 🔹 Connect to DB
         connection = await pool.getConnection();
 
         const results = await connection.execute(
@@ -152,7 +145,6 @@ async function logout(req, res) {
         console.error("JWT verification error:", error); // 👈 πρόσθεσε αυτό
         return res.status(401).json({ error: "Invalid or expired token" });
     } finally {
-        // ✅ Always release connection if it was acquired
         if (connection) connection.release();
     }
 }
