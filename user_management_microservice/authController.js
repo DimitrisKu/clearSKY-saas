@@ -29,16 +29,18 @@ async function login(req, res) {
             return res.status(401).json({ error: "Invalid credentials" });
         }
 
-        const token = jwt.sign(
-            {
-                id: user.id,
-                username: user.username,
-                role: user.user_role,
-                institution: user.institution 
-            },
-            JWT_SECRET,
-            { expiresIn: '1h' }
-        );
+        let payload = {
+            id: user.id,
+            username: user.username,
+            role: user.user_role,
+            institution: user.institution
+        };
+
+        if (user.user_role === 'student') {
+            payload.student_id = user.student_id;
+        }
+
+        const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '1h' });
 
         res.json({ token, role: user.user_role });
     } catch (err) {

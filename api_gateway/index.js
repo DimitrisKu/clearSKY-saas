@@ -58,6 +58,8 @@ app.use('/grades/upload/initial', verifyToken, allowRoles('instructor'), createP
      console.log('API Gateway decoded user:', req.user);
     proxyReq.setHeader('x-user-id', req.user?.id);
     proxyReq.setHeader('x-user-username', req.user?.username);
+    proxyReq.setHeader('x-user-role', req.user?.role);
+    proxyReq.setHeader('x-user-institution', req.user?.institution);
   }
 }));
 
@@ -69,8 +71,44 @@ app.use('/grades/upload/final', verifyToken, allowRoles('instructor'), createPro
   onProxyReq: (proxyReq, req) => {
     proxyReq.setHeader('x-user-id', req.user?.id);
     proxyReq.setHeader('x-user-username', req.user?.username);
+    proxyReq.setHeader('x-user-role', req.user?.role);
+    proxyReq.setHeader('x-user-institution', req.user?.institution);
   }
 }));
+
+app.use(
+  '/grades/view',
+  verifyToken,
+  allowRoles('student'),
+  createProxyMiddleware({
+    target: 'http://grades-service:4000',
+    changeOrigin: true,
+    pathRewrite: { '^/grades': '/grades' },
+    onProxyReq: (proxyReq, req) => {
+      proxyReq.setHeader('x-student-id', req.user.student_id);
+      proxyReq.setHeader('x-user-institution', req.user.institution);
+    }
+  }),
+);
+
+app.use(
+  '/grades/available',
+  verifyToken,
+  allowRoles('student'),
+  createProxyMiddleware({
+    target: 'http://grades-service:4000',
+    changeOrigin: true,
+    pathRewrite: { '^/grades': '/grades' },
+    onProxyReq: (proxyReq, req) => {
+      if (req.user) {
+        proxyReq.setHeader('x-student-id', req.user.student_id);
+        proxyReq.setHeader('x-user-institution', req.user.institution);
+      }
+    }
+  })
+);
+
+
 
 
 app.listen(PORT, () => {

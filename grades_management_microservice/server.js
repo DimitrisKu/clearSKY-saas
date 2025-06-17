@@ -2,6 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
 const { postGrades } = require('./gradesController');
+const { viewPersonalGrades } = require('./gradesController');
+const {viewAvailableCourses} = require('./gradesController');
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -31,6 +33,10 @@ app.post('/grades/upload/final', upload.single('file'), (req, res) => {
   }
   postGrades(req, res);
 });
+
+app.get('/grades/view', viewPersonalGrades);
+
+app.get('/grades/available', viewAvailableCourses);
 
 app.listen(port, () => {
   console.log(` Grades service running at http://localhost:${port}`);
