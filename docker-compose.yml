@@ -82,6 +82,38 @@ services:
       - ./grades_management_microservice:/usr/src/app
       - /usr/src/app/node_modules
 
+  review-db:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=example
+      - MYSQL_DATABASE=clearSKY_reviews
+    ports:
+      - "3308:3306"
+    volumes:
+      - ./review_management_microservice/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+      - review_db_data:/var/lib/mysql
+
+  review-service:
+    build:
+      context: ./review_management_microservice
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - DB_HOST=review-db
+      - DB_USER=root
+      - DB_PASSWORD=example
+      - DB_NAME=clearSKY_reviews
+      - DB_PORT=3306
+    depends_on:
+      - review-db
+    command: npm start
+    volumes:
+      - ./review_management_microservice:/usr/src/app
+      - /usr/src/app/node_modules
+
 
   # Frontend Service (e.g., React, Vite)
   frontend:

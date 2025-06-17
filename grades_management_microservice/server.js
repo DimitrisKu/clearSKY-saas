@@ -10,6 +10,9 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+const { startInstructorLookupConsumer } = require('./rabbitmq/consumer');
+startInstructorLookupConsumer();
+
 const upload = multer({ dest: 'uploads/' });
 
 app.get('/', (req, res) => {
