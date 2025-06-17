@@ -76,6 +76,59 @@ app.use('/grades/upload/final', verifyToken, allowRoles('instructor'), createPro
   }
 }));
 
+// Route: Request review (by students)
+app.use('/reviews/request', verifyToken, allowRoles('student'), createProxyMiddleware({
+  target: 'http://review-service:5000', // replace 5000 with your actual review-service port
+  changeOrigin: true,
+  pathRewrite: { '^/reviews': '/api' }, // assumes the review microservice expects /api/reviews
+  onProxyReq: (proxyReq, req) => {
+    proxyReq.setHeader('x-student-id', req.user?.student_id);
+    proxyReq.setHeader('x-institution-id', req.user?.institution_id);
+  }
+}));
+
+app.use('/reviews/reply', verifyToken, allowRoles('instructor'), createProxyMiddleware({
+  target: 'http://review-service:5000', // adjust if needed
+  changeOrigin: true,
+  pathRewrite: { '^/reviews': '/api' },
+  onProxyReq: (proxyReq, req) => {
+    proxyReq.setHeader('x-user-id', req.user?.id);
+  }
+}));
+
+app.use('/reviews/ack', verifyToken, allowRoles('student'), createProxyMiddleware({
+  target: 'http://review-service:5000',
+  changeOrigin: true,
+  pathRewrite: { '^/reviews': '/api' },
+  onProxyReq: (proxyReq, req) => {
+    proxyReq.setHeader('x-student-id', req.user?.student_id);
+  }
+}));
+
+// GET a review by ID (student or instructor can access)
+app.use('/reviews/:id', verifyToken, allowRoles('student', 'instructor'), createProxyMiddleware({
+  target: 'http://review-service:5000',
+  changeOrigin: true,
+  pathRewrite: { '^/reviews': '/api/reviews' }
+}));
+
+// GET a reply to a review by review ID (student or instructor can access)
+app.use('/replies/:reviewId', verifyToken, allowRoles('student', 'instructor'), createProxyMiddleware({
+  target: 'http://review-service:5000',
+  changeOrigin: true,
+  pathRewrite: { '^/replies': '/api/replies' }
+}));
+
+app.use('/reviews/instructor', verifyToken, allowRoles('instructor'), createProxyMiddleware({
+  target: 'http://review-service:5000',
+  changeOrigin: true,
+  pathRewrite: { '^/reviews': '/api/reviews' },
+  onProxyReq: (proxyReq, req) => {
+    proxyReq.setHeader('x-user-id', req.user?.id);
+  }
+}));
+
+
 app.use(
   '/grades/view',
   verifyToken,
