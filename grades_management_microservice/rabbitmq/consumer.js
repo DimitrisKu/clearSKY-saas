@@ -2,7 +2,7 @@ const amqp = require('amqplib');
 const pool = require('../db'); // connection to that microservice’s DB
 
 async function startInstructorLookupConsumer() {
-  const conn = await amqp.connect(process.env.RABBITMQ_URL || 'amqp://localhost');
+  const conn = await amqp.connect(process.env.RABBITMQ_URL || 'amqp://rabbitmq:5672');
   const channel = await conn.createChannel();
 
   await channel.assertQueue('lookup.instructor');
@@ -14,11 +14,11 @@ async function startInstructorLookupConsumer() {
 
     // Query your DB for the correct instructor
     const result = await pool.query(
-      `SELECT instructor_id FROM courses WHERE institution = ? AND course = ? AND period = ?`,
+      `SELECT instructor_code FROM courses WHERE institution = ? AND course = ? AND exam_period = ?`,
       [institution, course, period]
     );
 
-    const response = result[0] ? { instructor_id: result[0].instructor_id } : {};
+    const response = result[0] ? { instructor_code: result[0].instructor_code } : {};
 
     channel.sendToQueue(
       msg.properties.replyTo,
