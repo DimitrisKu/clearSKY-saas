@@ -1,9 +1,9 @@
-const pool = require('./db');
+const pool = require('./db.js');
 const { sendAndReceive } = require('./rabbitmq/rpc'); 
 
 
 async function requestReview(req, res) {
-  let conn;
+
   try {
     const student_id = req.headers['x-student-id'];
     const institution = req.headers['x-institution-id'];
@@ -11,14 +11,17 @@ async function requestReview(req, res) {
 
     if (!student_id || !institution || !course || !period || !message) {
       return res.status(400).json({ error: 'Missing required fields' });
+
     }
+
+    const conn = await pool.getConnection();
 
     const existing = await conn.query(
         `SELECT id FROM review_requests WHERE student_id = ? AND course = ? AND period = ?`,
         [student_id, course, period]
     );
 
-    if (existing) {
+    if (existing.length > 0) {
     return res.status(409).json({
         error: 'You have already submitted a review request for this course and period.'
     });
@@ -36,7 +39,6 @@ async function requestReview(req, res) {
 
     const instructor_id = instructorInfo.instructor_id;
 
-    conn = await pool.getConnection();
 
     const result = await conn.query(
       `INSERT INTO review_requests (student_id, institution, course, period, message, status)
@@ -49,12 +51,12 @@ async function requestReview(req, res) {
       request_id: result.insertId,
       status: 'pending'
     });
+
+    conn.release();
   } catch (error) {
     console.error('Error in requestReview:', error);
     res.status(500).json({ error: 'Internal server error' });
-  } finally {
-    if (conn) conn.release();
-  }
+  } 
 }
 
 

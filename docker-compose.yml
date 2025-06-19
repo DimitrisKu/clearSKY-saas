@@ -70,6 +70,7 @@ services:
     ports:
       - "4000:4000"
     environment:
+      - RABBITMQ_URL=amqp://rabbitmq
       - DB_HOST=grades-db
       - DB_USER=root
       - DB_PASSWORD=example
@@ -103,6 +104,7 @@ services:
     ports:
       - "5000:5000"
     environment:
+      - RABBITMQ_URL=amqp://rabbitmq
       - DB_HOST=review-db
       - DB_USER=root
       - DB_PASSWORD=example
@@ -129,14 +131,17 @@ services:
     working_dir: /app
     command: npm run dev -- --host
 
-rabbitmq:
-  image: rabbitmq:3-management
-  ports:
-    - "5672:5672"       # AMQP
-    - "15672:15672"     # Web UI
-  environment:
-    RABBITMQ_DEFAULT_USER: guest
-    RABBITMQ_DEFAULT_PASS: guest
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"       # AMQP
+      - "15672:15672"     # Web UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: always
 
 volumes:
   users_db_data:

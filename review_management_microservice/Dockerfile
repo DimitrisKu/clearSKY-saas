@@ -15,4 +15,5 @@ RUN npm install
 EXPOSE 5000
 
 # Εκκίνηση με nodemon (βεβαιωθείτε ότι το script "dev" υπάρχει στο package.json)
-CMD ["npm", "run", "dev"]
+CMD ["npm", "run", "dev", "start"]
+

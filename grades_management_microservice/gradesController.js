@@ -1,5 +1,5 @@
 // gradesController.js
-const pool = require('./db');
+const pool = require('./db.js');
 const xlsx = require('xlsx');
 const fs = require('fs');
 

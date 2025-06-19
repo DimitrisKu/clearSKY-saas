@@ -13,7 +13,11 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 const { startInstructorLookupConsumer } = require('./rabbitmq/consumer');
-startInstructorLookupConsumer();
+startInstructorLookupConsumer().catch(err => {
+  console.error("Failed to start RabbitMQ consumer:", err);
+  process.exit(1);
+});
+
 
 const upload = multer({ dest: 'uploads/' });
 

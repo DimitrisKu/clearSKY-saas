@@ -80,17 +80,17 @@ app.use('/grades/upload/final', verifyToken, allowRoles('instructor'), createPro
 app.use('/reviews/request', verifyToken, allowRoles('student'), createProxyMiddleware({
   target: 'http://review-service:5000', // replace 5000 with your actual review-service port
   changeOrigin: true,
-  pathRewrite: { '^/reviews': '/api' }, // assumes the review microservice expects /api/reviews
+  pathRewrite: { '^/reviews': '/reviews' }, // assumes the review microservice expects /api/reviews
   onProxyReq: (proxyReq, req) => {
     proxyReq.setHeader('x-student-id', req.user?.student_id);
-    proxyReq.setHeader('x-institution-id', req.user?.institution_id);
+    proxyReq.setHeader('x-institution-id', req.user?.institution);
   }
 }));
 
 app.use('/reviews/reply', verifyToken, allowRoles('instructor'), createProxyMiddleware({
   target: 'http://review-service:5000', // adjust if needed
   changeOrigin: true,
-  pathRewrite: { '^/reviews': '/api' },
+  pathRewrite: { '^/reviews': '/reviews' },
   onProxyReq: (proxyReq, req) => {
     proxyReq.setHeader('x-user-id', req.user?.id);
   }
@@ -99,7 +99,7 @@ app.use('/reviews/reply', verifyToken, allowRoles('instructor'), createProxyMidd
 app.use('/reviews/ack', verifyToken, allowRoles('student'), createProxyMiddleware({
   target: 'http://review-service:5000',
   changeOrigin: true,
-  pathRewrite: { '^/reviews': '/api' },
+  pathRewrite: { '^/reviews': '/reviews' },
   onProxyReq: (proxyReq, req) => {
     proxyReq.setHeader('x-student-id', req.user?.student_id);
   }
@@ -109,20 +109,20 @@ app.use('/reviews/ack', verifyToken, allowRoles('student'), createProxyMiddlewar
 app.use('/reviews/:id', verifyToken, allowRoles('student', 'instructor'), createProxyMiddleware({
   target: 'http://review-service:5000',
   changeOrigin: true,
-  pathRewrite: { '^/reviews': '/api/reviews' }
+  pathRewrite: { '^/reviews': '/reviews' }
 }));
 
 // GET a reply to a review by review ID (student or instructor can access)
 app.use('/replies/:reviewId', verifyToken, allowRoles('student', 'instructor'), createProxyMiddleware({
   target: 'http://review-service:5000',
   changeOrigin: true,
-  pathRewrite: { '^/replies': '/api/replies' }
+  pathRewrite: { '^/replies': '/replies' }
 }));
 
 app.use('/reviews/instructor', verifyToken, allowRoles('instructor'), createProxyMiddleware({
   target: 'http://review-service:5000',
   changeOrigin: true,
-  pathRewrite: { '^/reviews': '/api/reviews' },
+  pathRewrite: { '^/reviews': '/reviews' },
   onProxyReq: (proxyReq, req) => {
     proxyReq.setHeader('x-user-id', req.user?.id);
   }

@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const { requestReview, replyToReview, acknowledgeReply,   getReviewById, getReplyByReviewId } = require('./reviewController');
+const { requestReview, replyToReview, acknowledgeReply,   getReviewById, getReplyByReviewId, getInstructorReviewRequests } = require('./reviewController');
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -22,39 +22,30 @@ app.get('/', (req, res) => {
 });
 
 // Student submits a review request
-app.post('/api/reviews', (req, res) => {
-  if (!req.headers['x-user-id']) {
-    return res.status(401).json({ error: 'Unauthorized: Missing user or institution headers' });
-  }
+app.post('/reviews/request', (req, res) => {
   requestReview(req, res);
 });
 
 // Instructor replies to a review request
-app.post('/api/reviews/reply', (req, res) => {
-  if (!req.headers['x-user-id']) {
-    return res.status(401).json({ error: 'Unauthorized: Missing instructor user ID' });
-  }
+app.post('/reviews/reply', (req, res) => {
   replyToReview(req, res);
 });
 
 // Student acknowledges the reply
-app.post('/api/reviews/ack', (req, res) => {
-  if (!req.headers['x-user-id']) {
-    return res.status(401).json({ error: 'Unauthorized: Missing student user ID' });
-  }
+app.post('/reviews/ack', (req, res) => {
   acknowledgeReply(req, res);
 });
 
-app.get('/api/reviews/:id', (req, res) => {
+app.get('/reviews/:id', (req, res) => {
   getReviewById(req, res);
 });
 
-app.get('/api/replies/:reviewId', (req, res) => {
+app.get('/replies/:reviewId', (req, res) => {
   getReplyByReviewId(req, res);
 });
 
 // Instructor: Get all review requests for them
-app.get('/api/reviews/instructor', (req, res) => {
+app.get('/reviews/instructor', (req, res) => {
   getInstructorReviewRequests(req, res);
 });
 

@@ -1,3 +1,6 @@
+CREATE DATABASE IF NOT EXISTS clearSKY_reviews;
+USE clearSKY_reviews;
+
 CREATE TABLE review_requests (
     id INT AUTO_INCREMENT PRIMARY KEY,
     student_id INT NOT NULL,
@@ -7,8 +10,7 @@ CREATE TABLE review_requests (
     period VARCHAR(50) NOT NULL,
     message TEXT NOT NULL,
     status ENUM('pending', 'accepted', 'denied') DEFAULT 'pending',
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE review_replies (
     id INT AUTO_INCREMENT PRIMARY KEY,
