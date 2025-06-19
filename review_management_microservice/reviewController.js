@@ -223,7 +223,9 @@ async function getInstructorReviewRequests(req, res) {
   let conn;
   try {
     const instructor_id = req.headers['x-user-id'];
-    if (!instructor_id) {
+    
+    console.log('Instructor ID:', instructor_id);
+    if (instructor_id === null || instructor_id === undefined) {
       return res.status(401).json({ error: 'Missing instructor user ID' });
     }
 
