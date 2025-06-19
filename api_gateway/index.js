@@ -44,6 +44,13 @@ app.use('/auth/register', verifyToken, allowRoles('institution'), createProxyMid
   pathRewrite: { '^/auth': '/api' }
 }));
 
+app.use('/auth/changePassword', verifyToken, allowRoles('institution'), createProxyMiddleware({
+  target: 'http://users-service:3000',
+  changeOrigin: true,
+  pathRewrite: { '^/auth': '/api' }
+}));
+
+
 app.use('/auth/logout', verifyToken, createProxyMiddleware({
   target: 'http://users-service:3000',
   changeOrigin: true,
