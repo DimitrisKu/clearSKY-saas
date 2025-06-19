@@ -135,14 +135,28 @@ app.use('/reviews/instructor', verifyToken, allowRoles('instructor'), createProx
 app.use('/reviews/view', verifyToken, allowRoles('student', 'instructor'), createProxyMiddleware({
   target: 'http://review-service:5000',
   changeOrigin: true,
-  pathRewrite: { '^/reviews': '/reviews' }
+  pathRewrite: { '^/reviews': '/reviews' },
+  onProxyReq: (proxyReq, req) => {
+    proxyReq.setHeader('x-user-role', req.user.role);
+      proxyReq.setHeader('x-user-id', req.user.id);
+      if (req.user.role === 'student') {
+        proxyReq.setHeader('x-student-id', req.user.student_id ); 
+      }
+  }
 }));
 
 // GET a reply to a review by review ID (student or instructor can access)
 app.use('/replies/view', verifyToken, allowRoles('student', 'instructor'), createProxyMiddleware({
   target: 'http://review-service:5000',
   changeOrigin: true,
-  pathRewrite: { '^/replies': '/replies' }
+  pathRewrite: { '^/replies': '/replies' },
+  onProxyReq: (proxyReq, req) => {
+    proxyReq.setHeader('x-user-role', req.user.role);
+      proxyReq.setHeader('x-user-id', req.user.id);
+      if (req.user.role === 'student') {
+        proxyReq.setHeader('x-student-id', req.user.student_id ); 
+      }
+  }
 }));
 
 

@@ -174,6 +174,36 @@ async function getReplyByReviewId(req, res) {
 
     conn = await pool.getConnection();
 
+    const role = req.headers['x-user-role'];
+    conn = await pool.getConnection();
+
+    if (role === 'student'){
+      const studentId = req.headers['x-student-id'];
+      if (!studentId) {
+        return res.status(400).json({ error: 'Missing student ID' });
+      }
+      const check = await conn.query(
+        `SELECT * FROM review_requests WHERE id = ? AND student_id = ?`,
+        [reviewId, studentId]
+      )
+      if (!check) {
+        return res.status(403).json({ error: 'You do not have permission to view this review request' });
+      }
+    }
+    else if (role === 'instructor') {
+      const instructorId = req.headers['x-user-id'];
+      if (!instructorId) {
+        return res.status(400).json({ error: 'Missing instructor ID' });
+      }
+      const check = await conn.query(
+        `SELECT * FROM review_requests WHERE id = ? AND instructor_id = ?`,
+        [reviewId, instructorId]
+      )
+      if (!check) {
+        return res.status(403).json({ error: 'You do not have permission to view this review request' });
+      }
+    }
+
     const reply = await conn.query(
       `SELECT id, review_request_id, status, message, attachment_path, ack, replied_at
        FROM review_replies WHERE review_request_id = ?`,
@@ -197,11 +227,38 @@ async function getReviewById(req, res) {
   let conn;
   try {
     const { id } = req.body;
-
+    const role = req.headers['x-user-role'];
     conn = await pool.getConnection();
 
+    if (role === 'student'){
+      const studentId = req.headers['x-student-id'];
+      if (!studentId) {
+        return res.status(400).json({ error: 'Missing student ID' });
+      }
+      const check = await conn.query(
+        `SELECT * FROM review_requests WHERE id = ? AND student_id = ?`,
+        [id, studentId]
+      )
+      if (!check) {
+        return res.status(403).json({ error: 'You do not have permission to view this review request' });
+      }
+    }
+    else if (role === 'instructor') {
+      const instructorId = req.headers['x-user-id'];
+      if (!instructorId) {
+        return res.status(400).json({ error: 'Missing instructor ID' });
+      }
+      const check = await conn.query(
+        `SELECT * FROM review_requests WHERE id = ? AND instructor_id = ?`,
+        [id, instructorId]
+      )
+      if (!check) {
+        return res.status(403).json({ error: 'You do not have permission to view this review request' });
+      }
+    }
+
     const review = await conn.query(
-      `SELECT id, student_id, institution, course_id, period_id, message, status, created_at
+      `SELECT id, student_id, institution, course, period, message, status, created_at
        FROM review_requests WHERE id = ?`,
       [id]
     );
