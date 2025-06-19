@@ -116,6 +116,29 @@ services:
       - ./review_management_microservice:/usr/src/app
       - /usr/src/app/node_modules
 
+  # Statistics
+  statistics-service:
+    build:
+      context: ./statistics_microservice
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "3002:3002"
+    environment:
+      - DB_HOST=grades-db
+      - DB_PORT=3306
+      - DB_USER=root
+      - DB_PASSWORD=example
+      - DB_NAME=clearSKY_grades
+      - PORT=3002
+      - JWT_SECRET=your_secret_key
+    depends_on:
+      - grades-db
+    volumes:
+      - ./statistics_microservice:/usr/src/app
+      
+
+
 
   # Frontend Service (e.g., React, Vite)
   frontend:
@@ -129,14 +152,14 @@ services:
     working_dir: /app
     command: npm run dev -- --host
 
-rabbitmq:
-  image: rabbitmq:3-management
-  ports:
-    - "5672:5672"       # AMQP
-    - "15672:15672"     # Web UI
-  environment:
-    RABBITMQ_DEFAULT_USER: guest
-    RABBITMQ_DEFAULT_PASS: guest
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"       # AMQP
+      - "15672:15672"     # Web UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
 
 volumes:
   users_db_data:
