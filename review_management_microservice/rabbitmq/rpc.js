@@ -3,7 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 
 let channel, connection, replyQueue;
 
-const RABBITMQ_URL = process.env.RABBITMQ_URL || 'amqp://localhost';
+const RABBITMQ_URL = 'amqp://guest:guest@rabbitmq';
 
 async function init() {
   try {

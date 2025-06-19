@@ -13,7 +13,7 @@ RUN npm install
 # Δε χρειάζεται COPY . . — θα γίνει μέσω volume στο docker-compose
 
 # Εξαγωγή θύρας
-EXPOSE 8000
+EXPOSE 8080
 
 # Εκκίνηση με nodemon
 CMD ["npm", "run", "dev"]

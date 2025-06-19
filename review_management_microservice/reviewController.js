@@ -41,14 +41,14 @@ async function requestReview(req, res) {
 
 
     const result = await conn.query(
-      `INSERT INTO review_requests (student_id, institution, course, period, message, status)
-       VALUES (?, ?, ?, ?, ?, 'pending')`,
-      [student_id, institution_id, course, period, message]
+      `INSERT INTO review_requests (student_id, institution, instructor_id, course, period, message, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+      [student_id, institution, instructor_id, course, period, message]
     );
 
     res.status(201).json({
       message: 'Review request submitted successfully',
-      request_id: result.insertId,
+      request_id: result.insertId.toString(),
       status: 'pending'
     });
 
@@ -201,7 +201,7 @@ async function getReviewById(req, res) {
     conn = await pool.getConnection();
 
     const [review] = await conn.query(
-      `SELECT id, student_id, institution_id, course_id, period_id, message, status, created_at
+      `SELECT id, student_id, institution, course_id, period_id, message, status, created_at
        FROM review_requests WHERE id = ?`,
       [id]
     );

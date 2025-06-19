@@ -36,6 +36,11 @@ app.post('/reviews/ack', (req, res) => {
   acknowledgeReply(req, res);
 });
 
+// Instructor: Get all review requests for them
+app.get('/reviews/instructor', (req, res) => {
+  getInstructorReviewRequests(req, res);
+});
+
 app.get('/reviews/:id', (req, res) => {
   getReviewById(req, res);
 });
@@ -44,10 +49,7 @@ app.get('/replies/:reviewId', (req, res) => {
   getReplyByReviewId(req, res);
 });
 
-// Instructor: Get all review requests for them
-app.get('/reviews/instructor', (req, res) => {
-  getInstructorReviewRequests(req, res);
-});
+
 
 
 app.listen(port, () => {
