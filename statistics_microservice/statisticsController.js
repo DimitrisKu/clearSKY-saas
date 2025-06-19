@@ -2,7 +2,9 @@ const pool = require('./db');
 
 async function getCourseGradeDistribution(req, res) {
   const courseId = req.params.courseId;
-  const examPeriod = req.query.exam_period;  // ΠΡΟΣΟΧΗ: πρέπει να είναι με underscore
+  const examPeriod = req.query.exam_period;
+  const institution = req.query.institution;
+
   if (!courseId) {
     return res.status(400).json({ error: "Missing courseId" });
   }
@@ -20,21 +22,25 @@ async function getCourseGradeDistribution(req, res) {
     const params = [courseId];
 
     if (examPeriod) {
-      query += " AND exam_period = ?";
+      query += ` AND exam_period = ?`;
       params.push(examPeriod);
     }
 
-    query += " ORDER BY grade ASC";
+    if (institution) {
+      query += ` AND institution = ?`;
+      params.push(institution);
+    }
 
-    console.log("Executing query:", query, "with params:", params); // DEBUG
+    query += ` ORDER BY grade ASC`;
 
-    const rows = await connection.query(query, params);
+    const results = await connection.query(query, params);
     connection.release();
 
     return res.json({
       courseId,
       examPeriod: examPeriod || null,
-      statistics: rows
+      institution: institution || null,
+      statistics: results
     });
 
   } catch (err) {
@@ -42,6 +48,7 @@ async function getCourseGradeDistribution(req, res) {
     return res.status(500).json({ error: "Internal server error" });
   }
 }
+
 
 async function getPersonalStatistics(req, res) {
   const studentId = req.params.studentId;

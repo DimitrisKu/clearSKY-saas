@@ -1,4 +1,5 @@
 const express = require('express');
+const decodeToken = require('./auth');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const { getCourseGradeDistribution, getPersonalStatistics } = require('./statisticsController');
@@ -19,8 +20,8 @@ app.get('/', (req, res) => {
 });
 
 // Endpoint για course grade statistics
-app.get('/statistics/course/:courseId', getCourseGradeDistribution);
-app.get('/statistics/personal/:studentId', getPersonalStatistics);
+app.get('/statistics/course/:courseId', decodeToken, getCourseGradeDistribution);
+app.get('/statistics/personal/:studentId', decodeToken, getPersonalStatistics);
 
 // Start server
 app.listen(port, () => {
