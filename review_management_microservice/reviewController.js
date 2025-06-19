@@ -170,11 +170,11 @@ async function acknowledgeReply(req, res) {
 async function getReplyByReviewId(req, res) {
   let conn;
   try {
-    const { reviewId } = req.params;
+    const { reviewId } = req.body;
 
     conn = await pool.getConnection();
 
-    const [reply] = await conn.query(
+    const reply = await conn.query(
       `SELECT id, review_request_id, status, message, attachment_path, ack, replied_at
        FROM review_replies WHERE review_request_id = ?`,
       [reviewId]
@@ -196,11 +196,11 @@ async function getReplyByReviewId(req, res) {
 async function getReviewById(req, res) {
   let conn;
   try {
-    const { id } = req.params;
+    const { id } = req.body;
 
     conn = await pool.getConnection();
 
-    const [review] = await conn.query(
+    const review = await conn.query(
       `SELECT id, student_id, institution, course_id, period_id, message, status, created_at
        FROM review_requests WHERE id = ?`,
       [id]

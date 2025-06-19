@@ -41,11 +41,11 @@ app.get('/reviews/instructor', (req, res) => {
   getInstructorReviewRequests(req, res);
 });
 
-app.get('/reviews/:id', (req, res) => {
+app.get('/reviews/view', (req, res) => {
   getReviewById(req, res);
 });
 
-app.get('/replies/:reviewId', (req, res) => {
+app.get('/replies/view', (req, res) => {
   getReplyByReviewId(req, res);
 });
 
