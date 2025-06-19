@@ -280,23 +280,30 @@ async function viewPersonalGrades(req, res) {
 
 async function viewAvailableCourses(req, res) {
   try {
-    const studentId = req.headers['x-student-id'];
+    const role = req.headers['x-user-role'];
+    
+    if (role === 'student' ) {
+        studentId = req.headers['x-student-id'];
+    }
     const studentInstitution = req.headers['x-user-institution'];
+    const instructorId = req.headers['x-user-id'];
 
-    if (!studentId || !studentInstitution) {
+    if ( !studentInstitution) {
       return res.status(403).json({ error: 'Missing student ID or institution' });
     }
 
     const connection = await pool.getConnection();
+    let courses;
 
-    const courses = await connection.query(
-      `
-      SELECT
-        c.course_name,
-        c.exam_period,
-        MAX(CASE WHEN gu.status = 'initial' THEN gu.upload_date END) AS initial_submission,
-        MAX(CASE WHEN gu.status = 'final' THEN gu.upload_date END) AS final_submission
-      FROM grade_uploads gu
+    if (role === 'student') {
+      courses = await connection.query(
+        `
+        SELECT
+          c.course_name,
+          c.exam_period,
+          MAX(CASE WHEN gu.status = 'initial' THEN gu.upload_date END) AS initial_submission,
+          MAX(CASE WHEN gu.status = 'final' THEN gu.upload_date END) AS final_submission
+        FROM grade_uploads gu
       JOIN courses c ON gu.course_id = c.id
       LEFT JOIN initial_grades ig ON ig.upload_id = gu.id AND ig.student_id = ?
       LEFT JOIN final_grades fg ON fg.upload_id = gu.id AND fg.student_id = ?
@@ -306,6 +313,39 @@ async function viewAvailableCourses(req, res) {
       `,
       [studentId, studentId, studentInstitution]
     );
+    }
+    if (role === 'instructor') {
+    courses = await connection.query(
+        `
+        SELECT c.course_name, c.exam_period,
+          MAX(CASE WHEN gu.status = 'initial' THEN gu.upload_date END) AS initial_submission,
+          MAX(CASE WHEN gu.status = 'final' THEN gu.upload_date END) AS final_submission
+        FROM grade_uploads gu
+        JOIN courses c ON gu.course_id = c.id
+        WHERE c.instructor_id = ? AND c.institution = ?
+        GROUP BY c.id
+        ORDER BY c.exam_period DESC, c.course_name
+      `,
+      [instructorId, studentInstitution]
+    );
+    }
+
+    if (role !== 'student' && role !== 'instructor') {
+        courses = await connection.query(
+        `
+        SELECT c.course_name, c.exam_period,
+          MAX(CASE WHEN gu.status = 'initial' THEN gu.upload_date END) AS initial_submission,
+          MAX(CASE WHEN gu.status = 'final' THEN gu.upload_date END) AS final_submission
+        FROM grade_uploads gu
+        JOIN courses c ON gu.course_id = c.id
+        WHERE  c.institution = ?
+        GROUP BY c.id
+        ORDER BY c.exam_period DESC, c.course_name
+      `,
+      [studentInstitution]
+        );
+
+    }
 
     connection.release();
 
@@ -327,4 +367,170 @@ async function viewAvailableCourses(req, res) {
   }
 }
 
-module.exports = { postGrades, viewPersonalGrades, viewAvailableCourses };
+async function validateExcel(req, res) {
+  try {
+    const role = req.headers['x-user-role'];
+    if (role !== 'instructor') {
+      return res.status(403).json({ error: 'Only instructors can validate files' });
+    }
+
+    const file = req.file;
+    if (!file) return res.status(400).json({ error: 'No file uploaded' });
+
+    const workbook = xlsx.readFile(file.path);
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const data = xlsx.utils.sheet_to_json(sheet, { range: 2 });
+
+    const fullCourse = data[0]['Τμήμα Τάξης'] || '';
+    const exam_period = data[0]['Περίοδος δήλωσης']?.trim() || '';
+    const match = fullCourse.match(/^(.*?)\s*\((.*?)\)$/);
+    const course_name = match ? match[1].trim() : fullCourse;
+
+    const number_of_grades = data.filter(row => row['Βαθμολογία'] !== undefined && row['Βαθμολογία'] !== '').length;
+
+    fs.unlinkSync(file.path); // remove temp upload
+
+    return res.json({ course_name, exam_period, number_of_grades });
+  } catch (err) {
+    console.error("Error in validateExcel:", err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+async function viewStatistics(req, res) {
+  try {
+    const { course, exam_period } = req.query;
+    const institution = req.headers['x-user-institution'];
+    const role = req.headers['x-user-role'];
+    if(role === 'student') {
+      studentId = req.headers['x-student-id'];
+    }
+    const instructorId = req.headers['x-user-id'];
+
+    if (!course || !exam_period || !institution) {
+      return res.status(400).json({ error: 'Missing course, exam_period, or institution' });
+    }
+
+    const connection = await pool.getConnection();
+
+    const courseRows = await connection.query(
+      "SELECT id, instructor_id FROM courses WHERE (course_code = ? OR course_name = ?) AND institution = ?",
+      [course, course, institution]
+    );
+
+    if (!courseRows.length) {
+      connection.release();
+      return res.status(404).json({ error: 'Course not found for institution' });
+    }
+
+    const course_id = courseRows[0].id;
+    
+    const course_instructor_id = courseRows[0].instructor_id;
+
+    if (role === 'student') {
+      if (!studentId) {
+        connection.release();
+        return res.status(403).json({ error: 'Missing student ID' });
+      }
+
+      const gradeCheck = await connection.query(
+        `
+        SELECT 1 FROM final_grades 
+        WHERE student_id = ? AND exam_period = ? AND upload_id IN (
+          SELECT id FROM grade_uploads WHERE course_id = ?
+        )
+        UNION
+        SELECT 1 FROM initial_grades 
+        WHERE student_id = ? AND exam_period = ? AND upload_id IN (
+          SELECT id FROM grade_uploads WHERE course_id = ?
+        )
+        `,
+        [studentId, exam_period, course_id, studentId, exam_period, course_id]
+      );
+
+      if (!gradeCheck.length) {
+        connection.release();
+        return res.status(403).json({ error: 'No grades found for student in this course/period' });
+      }
+
+    } else if (role === 'instructor') {
+
+      if (instructorId - course_instructor_id !== 0) {
+        connection.release();
+        return res.status(403).json({ error: 'You are not the assigned instructor for this course' });
+      }
+
+      // Cross-check: verify that the course belongs to their institution
+      const instCheck = await connection.query(
+        "SELECT 1 FROM instructors WHERE id = ? AND institution = ?",
+        [instructorId, institution]
+      );
+
+      if (!instCheck.length) {
+        connection.release();
+        return res.status(403).json({ error: 'Instructor not part of this institution' });
+      }
+
+    } else if (role === 'institution') {
+      // Ensure course actually belongs to their institution
+      const courseCheck = await connection.query(
+        "SELECT 1 FROM courses WHERE id = ? AND institution = ?",
+        [course_id, institution]
+      );
+
+      if (!courseCheck.length) {
+        connection.release();
+        return res.status(403).json({ error: 'Course does not belong to your institution' });
+      }
+
+    } else {
+      connection.release();
+      return res.status(403).json({ error: 'Unauthorized role' });
+    }
+
+    // 3. Προσπάθεια να πάρουμε final πρώτα
+    let grades = await connection.query(
+      `SELECT grade, count FROM grade_distribution 
+       WHERE course_id = ? AND exam_period = ? AND status = 'final' AND institution = ?`,
+      [course_id, exam_period, institution]
+    );
+
+    let analytics = await connection.query(
+      `SELECT question_label, grade, count 
+       FROM analytic_grade_distribution 
+       WHERE course_id = ? AND exam_period = ? AND status = 'final' AND institution = ?`,
+      [course_id, exam_period, institution]
+    );
+
+    // 4. Αν δεν υπάρχουν final, δοκίμασε με initial
+    if (!grades.length && !analytics.length) {
+      grades = await connection.query(
+        `SELECT grade, count FROM grade_distribution 
+         WHERE course_id = ? AND exam_period = ? AND status = 'initial' AND institution = ?`,
+        [course_id, exam_period, institution]
+      );
+
+      analytics = await connection.query(
+        `SELECT question_label, grade, count 
+         FROM analytic_grade_distribution 
+         WHERE course_id = ? AND exam_period = ? AND status = 'initial' AND institution = ?`,
+        [course_id, exam_period, institution]
+      );
+    }
+
+    connection.release();
+
+    return res.json({
+      course,
+      exam_period,
+      grade_distribution: grades,
+      analytic_distribution: analytics
+    });
+
+  } catch (err) {
+    console.error('Error in viewStatistics:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+}
+
+module.exports = { postGrades, viewPersonalGrades, viewAvailableCourses, validateExcel, viewStatistics };

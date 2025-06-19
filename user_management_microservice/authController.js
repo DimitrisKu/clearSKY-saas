@@ -85,11 +85,14 @@ async function register(req, res) {
 
     const existing = await connection.query("SELECT * FROM users WHERE username = ?", [username]);
     if (existing.length > 0) {
+      const hash = crypto.createHash('sha256').update(password).digest('hex');
+      await connection.execute(
+        "UPDATE users SET password_hash = ? WHERE username = ?",
+        [hash, username]
+      );
       connection.release();
-      return res.status(409).json({ error: "Account already exists" });
+      res.json({ message: `User's '${username}' password changed successfully` });
     }
-
-
 
     const hash = crypto.createHash('sha256').update(password).digest('hex');
 

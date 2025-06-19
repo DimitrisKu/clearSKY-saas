@@ -76,6 +76,16 @@ app.use('/grades/upload/final', verifyToken, allowRoles('instructor'), createPro
   }
 }));
 
+app.use('/grades/validateExcel', verifyToken, allowRoles('instructor'), createProxyMiddleware({
+  target: 'http://grades-service:4000',
+  changeOrigin: true,
+  pathRewrite: { '^/grades': '/grades' },
+  onProxyReq: (proxyReq, req) => {
+    proxyReq.setHeader('x-user-role', req.user?.role);
+  }
+
+}));
+
 // Route: Request review (by students)
 app.use('/reviews/request', verifyToken, allowRoles('student'), createProxyMiddleware({
   target: 'http://review-service:5000', // replace 5000 with your actual review-service port
@@ -132,14 +142,17 @@ app.use('/reviews/instructor', verifyToken, allowRoles('instructor'), createProx
 app.use(
   '/grades/view',
   verifyToken,
-  allowRoles('student'),
   createProxyMiddleware({
     target: 'http://grades-service:4000',
     changeOrigin: true,
     pathRewrite: { '^/grades': '/grades' },
     onProxyReq: (proxyReq, req) => {
-      proxyReq.setHeader('x-student-id', req.user.student_id);
       proxyReq.setHeader('x-user-institution', req.user.institution);
+      proxyReq.setHeader('x-user-role', req.user.role);
+      proxyReq.setHeader('x-user-id', req.user.id);
+      if (req.user.role === 'student') {
+        proxyReq.setHeader('x-student-id', req.user.student_id ); 
+      }
     }
   }),
 );
@@ -147,22 +160,42 @@ app.use(
 app.use(
   '/grades/available',
   verifyToken,
-  allowRoles('student'),
   createProxyMiddleware({
     target: 'http://grades-service:4000',
     changeOrigin: true,
     pathRewrite: { '^/grades': '/grades' },
     onProxyReq: (proxyReq, req) => {
       if (req.user) {
-        proxyReq.setHeader('x-student-id', req.user.student_id);
         proxyReq.setHeader('x-user-institution', req.user.institution);
+        proxyReq.setHeader('x-user-role', req.user.role);
+        proxyReq.setHeader('x-user-id', req.user.id);
+        if (req.user.role === 'student') {
+          proxyReq.setHeader('x-student-id', req.user.student_id ); 
+        }
       }
     }
   })
 );
 
-
-
+app.use(
+  '/grades/statistics',
+  verifyToken,
+  createProxyMiddleware({
+    target: 'http://grades-service:4000',
+    changeOrigin: true,
+    pathRewrite: { '^/grades': '/grades' },
+    onProxyReq: (proxyReq, req) => {
+      if (req.user) {
+        proxyReq.setHeader('x-user-institution', req.user.institution);
+        proxyReq.setHeader('x-user-role', req.user.role);
+        proxyReq.setHeader('x-user-id', req.user.id);
+        if (req.user.role === 'student') {
+          proxyReq.setHeader('x-student-id', req.user.student_id ); 
+        }
+      }
+    }
+  })
+);
 
 app.listen(PORT, () => {
   console.log(`API Gateway running at http://localhost:${PORT}`);
