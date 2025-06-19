@@ -17,6 +17,7 @@ app.get('/', (req, res) => {
 app.post('/api/login', authController.login);
 app.post('/api/logout', authController.logout);
 app.post('/api/register', authController.register);
+app.post('/api/changePassword', authController.updatePassword);
 
 app.listen(port, () => {
   console.log(`User service listening at http://localhost:${port}`);

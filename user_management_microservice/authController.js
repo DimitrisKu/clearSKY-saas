@@ -85,14 +85,11 @@ async function register(req, res) {
 
     const existing = await connection.query("SELECT * FROM users WHERE username = ?", [username]);
     if (existing.length > 0) {
-      const hash = crypto.createHash('sha256').update(password).digest('hex');
-      await connection.execute(
-        "UPDATE users SET password_hash = ? WHERE username = ?",
-        [hash, username]
-      );
       connection.release();
-      res.json({ message: `User's '${username}' password changed successfully` });
+      return res.status(409).json({ error: "Account already exists" });
     }
+
+
 
     const hash = crypto.createHash('sha256').update(password).digest('hex');
 
@@ -114,6 +111,54 @@ async function register(req, res) {
     return res.status(500).json({ error: err.message || "Database error" });
   }
 }
+
+
+async function updatePassword(req, res) {
+  const token = req.header("X-OBSERVATORY-AUTH");
+  if (!token) return res.status(401).json({ error: "Unauthorized: Missing token" });
+
+  let requester;
+  try {
+    requester = jwt.verify(token, JWT_SECRET);
+  } catch (err) {
+    return res.status(401).json({ error: "Invalid or expired token" });
+  }
+
+  const { username, password, role } = req.body;
+
+  if (!username || !password || !role) {
+    return res.status(400).json({ error: "Missing username, password, or role" });
+  }
+
+  if (requester.role !== 'institution') {
+    return res.status(403).json({ error: "Only institutions or admins can update passwords" });
+  }
+
+  try {
+    const connection = await pool.getConnection();
+
+    const existing = await connection.query("SELECT * FROM users WHERE username = ? AND user_role = ?", [username, role]);
+    if (existing.length === 0) {
+      connection.release();
+      return res.status(404).json({ error: "User does not exist. Please register first." });
+    }
+
+    const hash = crypto.createHash('sha256').update(password).digest('hex');
+
+    await connection.query(
+      "UPDATE users SET password_hash = ? WHERE username = ? AND user_role = ?",
+      [hash, username, role]
+    );
+
+    connection.release();
+    res.json({ message: `Password for '${username}' updated successfully.` });
+
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: err.message || "Database error" });
+  }
+}
+
 
 
 
@@ -157,4 +202,4 @@ async function logout(req, res) {
 
 
 
-module.exports = { login, register, logout };
+module.exports = { login, register, logout, updatePassword };
