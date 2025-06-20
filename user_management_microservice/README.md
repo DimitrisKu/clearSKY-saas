@@ -17,14 +17,8 @@ This microservice is responsible for managing user-related operations, including
 
 ## API Endpoints
 
-### Authentication
 
 - `POST /auth/register` - Register a new user
 - `POST /auth/login` - Authenticate a user and return a token
 - `POST /auth/logout` - Logout a user
-
-### User Management
-
-- `GET /users/{id}` - Retrieve user details
-- `PUT /users/{id}` - Update user details
-- `DELETE /users/{id}` - Delete a user
+- `POST /auth/changePassword` - Change the password of an existing user
