@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/authContext.jsx";
 import axios from "../../api/axios";
 import "./Login.css";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth(); // use context login
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -17,8 +19,7 @@ export default function Login() {
       const response = await axios.post("/login", { username, password });
       const { token, role } = response.data;
 
-      localStorage.setItem("token", token);
-      localStorage.setItem("role", role);
+      login(token, role); // saves to context + localStorage
 
       if (role === "institution") navigate("/institution/dashboard");
       else if (role === "instructor") navigate("/instructor/dashboard");
@@ -33,7 +34,6 @@ export default function Login() {
     <div className="login-page">
       <form onSubmit={handleLogin} className="login-form">
         <h2 className="login-title">clearSKY Login</h2>
-
         {error && <div className="login-error">{error}</div>}
 
         <div className="mb-4">
@@ -58,9 +58,7 @@ export default function Login() {
           />
         </div>
 
-        <button type="submit" className="login-button">
-          Login
-        </button>
+        <button type="submit" className="login-button">Login</button>
       </form>
     </div>
   );

@@ -1,9 +1,15 @@
-import axios from 'axios';
+import axios from "axios";
 
-const api = axios.create({
-  baseURL: "http://localhost:3000/api",
-  withCredentials: true,
+const instance = axios.create({
+  baseURL: "http://localhost:8080", // your backend base URL
 });
 
+instance.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+  if (token) {
+    config.headers["X-OBSERVATORY-AUTH"] = token;
+  }
+  return config;
+});
 
-export default api;
+export default instance;

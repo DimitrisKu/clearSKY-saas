@@ -4,6 +4,7 @@ import Login from "./pages/auth/Login";
 import Dashboard from "./pages/institution/Dashboard";
 import UserManagement from "./pages/institution/UserManagement";
 import ProtectedRoute from "./components/ProtectedRoute";
+import StudentDashboard from "./pages/student/Dashboard";
 
 
 function App() {
@@ -16,6 +17,15 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["institution"]}>
             <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/student/dashboard"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <StudentDashboard />
           </ProtectedRoute>
         }
       />
