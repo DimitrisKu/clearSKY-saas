@@ -82,6 +82,3 @@ review_management_microservice/
 │   └── rpc.js
 ```
 
-## License
-
-MIT
