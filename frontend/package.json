@@ -19,7 +19,11 @@
   "devDependencies": {
     "@eslint/js": "^9.25.0",
     "@types/react": "^19.1.8",
+<<<<<<< HEAD
     "@types/react-dom": "^19.1.2",
+=======
+    "@types/react-dom": "^19.1.6",
+>>>>>>> 098d5f80e1e5afd01578a07f62ef92f117461949
     "@vitejs/plugin-react": "^4.4.1",
     "autoprefixer": "^10.4.21",
     "eslint": "^9.25.0",
