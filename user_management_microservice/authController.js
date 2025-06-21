@@ -124,7 +124,7 @@ async function updatePassword(req, res) {
     return res.status(401).json({ error: "Invalid or expired token" });
   }
 
-  const { username, password, role } = req.body;
+  const { username, password, role, student_id } = req.body;
 
   if (!username || !password || !role) {
     return res.status(400).json({ error: "Missing username, password, or role" });
@@ -136,11 +136,20 @@ async function updatePassword(req, res) {
 
   try {
     const connection = await pool.getConnection();
-
-    const existing = await connection.query("SELECT * FROM users WHERE username = ? AND user_role = ?", [username, role]);
-    if (existing.length === 0) {
-      connection.release();
-      return res.status(404).json({ error: "User does not exist. Please register first." });
+    if(user_role!= 'student'){
+      const existing = await connection.query("SELECT * FROM users WHERE username = ? AND user_role = ?", [username, role]);
+      if (existing.length === 0) {
+        connection.release();
+        return res.status(404).json({ error: "User does not exist. Please register first." });
+      }
+    } else {
+      const existing = await connection.query("SELECT * FROM users WHERE username = ? AND user_role = ? AND student_id =?",
+        [username, role, student_id]
+      );
+      if (existing.length === 0) {
+        connection.release();
+        return res.status(404).json({ error: "User does not exist. Please register first." });
+      }
     }
 
     const hash = crypto.createHash('sha256').update(password).digest('hex');

@@ -4,6 +4,7 @@ import Logout from "../pages/Logout";
 import Dashboard from "../pages/Dashboard";
 import NavbarLayout from "../layouts/NavbarLayout";
 import ProtectedRoute from "../routes/ProtectedRoute";
+import StatisticsPage from "../pages/Statistics";
 
 const AppRoutes = () => {
   return (
@@ -22,6 +23,7 @@ const AppRoutes = () => {
           }
         >
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/statistics" element={<StatisticsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
