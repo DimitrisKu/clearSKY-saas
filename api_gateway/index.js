@@ -6,6 +6,14 @@ require('dotenv').config();
 const app = express();
 const PORT = 8080;
 const JWT_SECRET = process.env.JWT_SECRET ;
+const cors = require("cors");
+
+app.use(cors({
+  origin: "http://localhost:5173", // frontend address
+  credentials: true,
+  allowedHeaders: ["Content-Type", "X-OBSERVATORY-AUTH"]
+}));
+
 
 // Middleware: verify token
 function verifyToken(req, res, next) {

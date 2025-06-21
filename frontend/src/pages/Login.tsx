@@ -1,67 +1,53 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { authService } from "../services/authService";
 
-const Login = () => {
+const Login = (): React.ReactElement => {
+  const navigate = useNavigate();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const navigate = useNavigate();
 
-const API = import.meta.env.VITE_API_BASE_URL;
-
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setError("");
-
-  try {
-    const response = await axios.post(`${API}/auth/login`, {
-      username,
-      password,
-    });
-
-    const token = response.data.token;
-    const role = response.data.role;
-    localStorage.setItem("token", token);
-    localStorage.setItem(
-    "user",
-    JSON.stringify({
-      username, // from input
-      role,     // from backend
-    })
-  );
-    navigate("/dashboard");
-  } catch (err: any) {
-    setError("Invalid credentials");
-  }
-};
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await authService.login(username, password);
+      navigate("/dashboard");
+    } catch (err) {
+      setError("Invalid username or password");
+    }
+  };
 
   return (
-    <div className="h-screen flex items-center justify-center bg-gray-100">
+    <div className="flex items-center justify-center h-screen bg-gray-100">
       <form
-        onSubmit={handleSubmit}
-        className="bg-white p-8 rounded shadow-md w-80 space-y-4"
+        onSubmit={handleLogin}
+        className="bg-white p-6 rounded shadow-md w-full max-w-sm"
       >
-        <h2 className="text-2xl font-bold text-center">Login</h2>
-        {error && <p className="text-red-500 text-sm">{error}</p>}
+        <h2 className="text-2xl font-bold mb-4 text-center">Login</h2>
+        {error && <p className="text-red-500 mb-3">{error}</p>}
 
-        <input
-          type="text"
-          placeholder="Username"
-          className="w-full px-3 py-2 border rounded"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          required
-        />
+        <label className="block mb-2">
+          Username:
+          <input
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            className="w-full mt-1 p-2 border rounded"
+          />
+        </label>
 
-        <input
-          type="password"
-          placeholder="Password"
-          className="w-full px-3 py-2 border rounded"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <label className="block mb-4">
+          Password:
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className="w-full mt-1 p-2 border rounded"
+          />
+        </label>
 
         <button
           type="submit"

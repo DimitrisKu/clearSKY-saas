@@ -123,14 +123,18 @@ services:
   # Frontend Service (e.g., React, Vite)
   frontend:
     build:
-      context: ./frontend  # adjust if your frontend is elsewhere
+      context: ./frontend
+      dockerfile: Dockerfile.dev
     container_name: frontend
     ports:
-      - "3001:80"  # Host port : container's Nginx port
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     depends_on:
       - api-gateway
     environment:
-      - VITE_API_BASE_URL=http://api-gateway:8080
+      - VITE_API_BASE_URL=http://localhost:8080
 
   rabbitmq:
     image: rabbitmq:3-management
