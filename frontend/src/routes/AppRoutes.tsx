@@ -4,7 +4,12 @@ import Logout from "../pages/Logout";
 import Dashboard from "../pages/Dashboard";
 import UserManager from "../pages/UserManager";
 import NavbarLayout from "../layouts/NavbarLayout";
+<<<<<<< HEAD
 import ProtectedRoute from "./ProtectedRoute";
+=======
+import ProtectedRoute from "../routes/ProtectedRoute";
+import StatisticsPage from "../pages/Statistics";
+>>>>>>> 9dff163a72b15e10574515cb10761c08a67276ed
 
 const AppRoutes = () => {
   return (
@@ -24,6 +29,7 @@ const AppRoutes = () => {
         >
           {/* Accessible to all authenticated users */}
           <Route path="/dashboard" element={<Dashboard />} />
+<<<<<<< HEAD
 
           {/* Institution-only route */}
           <Route
@@ -34,6 +40,9 @@ const AppRoutes = () => {
               </ProtectedRoute>
             }
           />
+=======
+          <Route path="/statistics" element={<StatisticsPage />} />
+>>>>>>> 9dff163a72b15e10574515cb10761c08a67276ed
         </Route>
 
         {/* Catch-all route */}
