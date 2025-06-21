@@ -1,9 +1,10 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "../pages/Login";
 import Logout from "../pages/Logout";
 import Dashboard from "../pages/Dashboard";
+import UserManager from "../pages/UserManager";
 import NavbarLayout from "../layouts/NavbarLayout";
-import ProtectedRoute from "../routes/ProtectedRoute";
+import ProtectedRoute from "./ProtectedRoute";
 
 const AppRoutes = () => {
   return (
@@ -13,7 +14,7 @@ const AppRoutes = () => {
         <Route path="/" element={<Login />} />
         <Route path="/logout" element={<Logout />} />
 
-        {/* Protected routes */}
+        {/* Protected layout for all logged-in users */}
         <Route
           element={
             <ProtectedRoute>
@@ -21,8 +22,22 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         >
+          {/* Accessible to all authenticated users */}
           <Route path="/dashboard" element={<Dashboard />} />
+
+          {/* Institution-only route */}
+          <Route
+            path="/user-manager"
+            element={
+              <ProtectedRoute requiredRole="institution">
+                <UserManager />
+              </ProtectedRoute>
+            }
+          />
         </Route>
+
+        {/* Catch-all route */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

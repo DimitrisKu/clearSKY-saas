@@ -1,16 +1,25 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
+import { authService } from "../services/authService";
 
-type Props = {
+const ProtectedRoute = ({
+  children,
+  requiredRole,
+}: {
   children: React.ReactElement;
-};
-
-const ProtectedRoute = ({ children }: Props): React.ReactElement => {
-  const token = localStorage.getItem("token");
+  requiredRole?: string;
+}) => {
+  const token = authService.getToken();
+  const user = authService.getUser();
 
   if (!token) {
-    alert("You must be logged in to access this page.");
+    alert("Access denied. Please log in.");
     return <Navigate to="/" replace />;
+  }
+
+  if (requiredRole && user?.role !== requiredRole) {
+    alert("You do not have permission to access this page.");
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;

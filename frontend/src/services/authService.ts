@@ -20,21 +20,38 @@ export const authService = {
   },
 
   logout: async () => {
-    const token = localStorage.getItem("token");
-    try {
-      await axios.post(`${API}/auth/logout`, {}, {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    console.warn("⚠️ Logout skipped: no token found.");
+    return;
+  }
+
+  try {
+    const response = await axios.post(
+      `${API}/auth/logout`,
+      {},
+      {
         headers: {
           "X-OBSERVATORY-AUTH": token,
-        }
-      });
-    } catch (err) {
-      console.error("Logout error:", err);
-      console.warn("Logout failed or token invalid.");
-    } finally {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+        },
+        validateStatus: () => true, // handle all statuses manually
+      }
+    );
+
+    if (response.status === 200) {
+      console.log("✅ Logout succeeded:", response.status);
+    } else {
+      console.warn("❌ Logout failed. Status:", response.status);
     }
-  },
+  } catch (err: any) {
+    console.error("❌ Logout threw error:", err.message || err);
+  } finally {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    console.log("🧹 Local storage cleared.");
+  }
+},
 
   getToken: () => localStorage.getItem("token"),
 

@@ -1,21 +1,21 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { authService } from "../services/authService";
 
-const Navbar = () => {
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    navigate("/logout");
-  };
+const Navbar = (): React.ReactElement => {
+  const user = authService.getUser();
 
   return (
-    <nav className="w-full bg-blue-600 text-white px-6 py-3 shadow-md flex justify-between items-center">
-      <div className="text-xl font-semibold">clearSKY Dashboard</div>
-      <button
-        onClick={handleLogout}
-        className="bg-white text-blue-600 px-3 py-1 rounded hover:bg-gray-200"
-      >
-        Logout
-      </button>
+    <nav className="bg-blue-700 text-white px-4 py-3 flex justify-between items-center">
+      <div className="text-lg font-bold">Clear Sky</div>
+      <div className="space-x-4">
+        <Link to="/dashboard" className="hover:underline">Dashboard</Link>
+
+        {user?.role === "institution" && (
+          <Link to="/user-manager" className="hover:underline">User Manager</Link>
+        )}
+
+        <Link to="/logout" className="hover:underline">Logout</Link>
+      </div>
     </nav>
   );
 };
