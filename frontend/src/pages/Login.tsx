@@ -21,7 +21,15 @@ const handleSubmit = async (e: React.FormEvent) => {
     });
 
     const token = response.data.token;
+    const role = response.data.role;
     localStorage.setItem("token", token);
+    localStorage.setItem(
+    "user",
+    JSON.stringify({
+      username, // from input
+      role,     // from backend
+    })
+  );
     navigate("/dashboard");
   } catch (err: any) {
     setError("Invalid credentials");
