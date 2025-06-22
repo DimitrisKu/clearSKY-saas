@@ -6,6 +6,8 @@ import UserManager from "../pages/UserManager";
 import NavbarLayout from "../layouts/NavbarLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import StatisticsPage from "../pages/Statistics";
+import ReviewRequest from "../pages/ReviewRequest";
+
 
 const AppRoutes = () => {
   return (
@@ -36,6 +38,15 @@ const AppRoutes = () => {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/review-request"
+            element={
+              <ProtectedRoute requiredRole="student">
+                <ReviewRequest />
+              </ProtectedRoute>
+            }
+          />
+
          
         </Route>
 

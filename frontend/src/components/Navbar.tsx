@@ -1,20 +1,40 @@
 import { Link } from "react-router-dom";
 import { authService } from "../services/authService";
 
-const Navbar = (): React.ReactElement => {
+const Navbar = () => {
   const user = authService.getUser();
+  if (!user) return null;
 
   return (
-    <nav className="bg-blue-700 text-white px-4 py-3 flex justify-between items-center">
-      <div className="text-lg font-bold">Clear Sky</div>
-      <div className="space-x-4">
-        <Link to="/dashboard" className="hover:underline">Dashboard</Link>
+    <nav className="bg-blue-600 text-white px-6 py-3 flex items-center justify-between shadow">
+      {/* Left: Brand */}
+      <div className="text-xl font-semibold tracking-wide">Clear Sky</div>
 
-        {user?.role === "institution" && (
-          <Link to="/user-manager" className="hover:underline">User Manager</Link>
+      {/* Right: Navigation buttons */}
+      <div className="flex space-x-6 items-center">
+        <Link to="/dashboard" className="hover:underline">
+          Dashboard
+        </Link>
+
+        <Link to="/statistics" className="hover:underline">
+          Statistics
+        </Link>
+
+        {user.role === "institution" && (
+          <Link to="/user-manager" className="hover:underline">
+            User Manager
+          </Link>
         )}
+        {user.role === "student" && (
+        <Link to="/review-request" className="hover:underline">
+          Review Request
+        </Link>
+)}
 
-        <Link to="/logout" className="hover:underline">Logout</Link>
+
+        <Link to="/logout" className="hover:underline">
+          Logout
+        </Link>
       </div>
     </nav>
   );

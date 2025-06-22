@@ -84,6 +84,7 @@ async function register(req, res) {
     const connection = await pool.getConnection();
 
     const existing = await connection.query("SELECT * FROM users WHERE username = ?", [username]);
+    connection.release();
     if (existing.length > 0) {
       connection.release();
       return res.status(409).json({ error: "Account already exists" });
@@ -136,18 +137,18 @@ async function updatePassword(req, res) {
 
   try {
     const connection = await pool.getConnection();
-    if(user_role!= 'student'){
+    if(role!= 'student'){
       const existing = await connection.query("SELECT * FROM users WHERE username = ? AND user_role = ?", [username, role]);
+      connection.release();
       if (existing.length === 0) {
-        connection.release();
-        return res.status(404).json({ error: "User does not exist. Please register first." });
+         return res.status(404).json({ error: "User does not exist. Please register first." });
       }
     } else {
       const existing = await connection.query("SELECT * FROM users WHERE username = ? AND user_role = ? AND student_id =?",
         [username, role, student_id]
       );
+      connection.release();
       if (existing.length === 0) {
-        connection.release();
         return res.status(404).json({ error: "User does not exist. Please register first." });
       }
     }
@@ -188,7 +189,7 @@ async function logout(req, res) {
             "SELECT * FROM blacklisted_tokens WHERE token = ? LIMIT 1",
             [token]
         );
-
+        connection.release();
         if (results.length > 0) {
             return res.status(401).json({ error: "Token is blacklisted. Please log in again." });
         }
@@ -198,7 +199,7 @@ async function logout(req, res) {
             "INSERT INTO blacklisted_tokens (token) VALUES (?)",
             [token]
         );
-
+        connection.release();
         res.sendStatus(200); 
     } catch (error) {
         console.error("JWT verification error:", error); // 👈 πρόσθεσε αυτό
