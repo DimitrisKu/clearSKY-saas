@@ -43,17 +43,21 @@ async function postGrades(req, res) {
             'SELECT id FROM institutions WHERE institution_code = ?',
             [institution]
         );
+        connection.release();
 
         if (institutionRows.length === 0) {
             await connection.query(
                 'INSERT INTO institutions (institution_code, institution_name) VALUES (?, ?)',
                 [institution, institution]
             );
+          connection.release();
         }
+
         const periodRows = await connection.query(
         "SELECT id FROM exam_periods WHERE period_name = ?", 
         [exam_period]
         );
+        connection.release();
 
         let exam_period_id;
 
@@ -65,6 +69,7 @@ async function postGrades(req, res) {
             [exam_period]
         );
         exam_period_id = insertResult.insertId;
+        connection.release();
         }
 
         const instructorRows = await connection.query("SELECT id FROM instructors WHERE id = ?", [instructorId]);
@@ -73,6 +78,7 @@ async function postGrades(req, res) {
                 "INSERT INTO instructors (id, instructor_code, fullname, institution) VALUES (?, ?, ?, ?)",
                 [instructorId, instructorId, instructorName, institution]
             );
+          connection.release();
         }
 
         // ➤ Check or insert course by course_code
@@ -84,6 +90,7 @@ async function postGrades(req, res) {
                 [course_code, course_name, instructorId, exam_period, institution]
             );
             course_id = result.insertId;
+            connection.release();
         } else {
             course_id = courseRows[0].id;
         }
@@ -96,6 +103,7 @@ async function postGrades(req, res) {
                 JOIN grade_uploads gu ON gu.id = ig.upload_id
                 WHERE gu.course_id = ? AND gu.exam_period = ?
             `, [course_id, exam_period]);
+            connection.release();
         }
 
         // ➤ Insert into grade_uploads
@@ -106,6 +114,7 @@ async function postGrades(req, res) {
             [course_id, instructorId, exam_period, file.originalname, status, institution]
         );
         const upload_id = uploadResult.insertId;
+        connection.release();
 
         // ➤ Insert each student/grade
         for (const row of data) {
@@ -116,12 +125,18 @@ async function postGrades(req, res) {
 
             // Ensure student exists
             const studentRows = await connection.query("SELECT id FROM students WHERE student_code = ?", [student_code]);
-            let student_id = studentRows.length
-                ? studentRows[0].id
-                : (await connection.query(
+            connection.release();
+            let student_id;
+            if (studentRows.length) {
+                student_id = studentRows[0].id;
+            } else {
+                const insertResult = await connection.query(
                     "INSERT INTO students (student_code, fullname, email, institution) VALUES (?, ?, ?, ?)",
                     [student_code, fullname, email, institution]
-                  )).insertId;
+                );
+                student_id = insertResult.insertId;
+                connection.release();
+            }
 
             // Insert grade
             const targetTable = status === 'final' ? 'final_grades' : 'initial_grades';
@@ -131,7 +146,7 @@ async function postGrades(req, res) {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                 [upload_id, student_code, fullname, email, exam_period, grade, exam_period_id, institution]
             );
-
+            connection.release();
             const gradeId = gradeResult.insertId;
 
             const secondaryTable = status === 'final' ? 'analytic_grades_final' : 'analytic_grades_initial';
@@ -149,6 +164,7 @@ async function postGrades(req, res) {
                             VALUES (?, ?, ?, ?)`,
                             [gradeId, q, parsedScore, institution]
                         );
+                        connection.release();
                     }
                 }
             }
@@ -159,7 +175,7 @@ async function postGrades(req, res) {
         
 
         await connection.query(`DELETE FROM grade_distribution WHERE course_id = ? AND exam_period = ? AND status = ?`, [course_id, exam_period, status]);
-
+        connection.release();
         await connection.query(`
         INSERT INTO grade_distribution (course_id, exam_period, grade, count, status, institution)
         SELECT ?, exam_period, grade, COUNT(*), ?, ?
@@ -168,6 +184,8 @@ async function postGrades(req, res) {
         GROUP BY grade
         `, [course_id, status, institution, upload_id]);
 
+        connection.release();
+
 
             // === Υπολογισμός κατανομής αναλυτικών βαθμών ===
         const analyticTable = status === 'final' ? 'analytic_grades_final' : 'analytic_grades_initial';
@@ -175,7 +193,7 @@ async function postGrades(req, res) {
         const gradeKey = status === 'final' ? 'final_grade_id' : 'initial_grade_id';
 
         await connection.query(`DELETE FROM analytic_grade_distribution WHERE course_id = ? AND exam_period = ? AND status = ?`, [course_id, exam_period, status]);
-
+        connection.release();
         await connection.query(`
         INSERT INTO analytic_grade_distribution (course_id, exam_period, question_label, grade, count, status, institution)
         SELECT ?, ?, ag.question_label, ag.grade, COUNT(*), ?, ?
@@ -218,6 +236,7 @@ async function viewPersonalGrades(req, res) {
       `SELECT id FROM courses WHERE (course_code = ? OR course_name = ?) AND institution = ?`,
       [course, course, studentInstitution]
     );
+    connection.release();
 
     if (!courseRows.length) {
       connection.release();
@@ -247,7 +266,7 @@ async function viewPersonalGrades(req, res) {
       `,
       [studentId, exam_period, studentInstitution, studentId, exam_period, studentInstitution, course_id]
     );
-
+    connection.release();
     if (!grades.length) {
       connection.release();
       return res.status(404).json({ error: 'No grade found for this course and period in your institution' });
@@ -313,6 +332,7 @@ async function viewAvailableCourses(req, res) {
       `,
       [studentId, studentId, studentInstitution]
     );
+    connection.release();
     }
     if (role === 'instructor') {
     courses = await connection.query(
@@ -328,6 +348,7 @@ async function viewAvailableCourses(req, res) {
       `,
       [instructorId, studentInstitution]
     );
+    connection.release();
     }
 
     if (role !== 'student' && role !== 'instructor') {
@@ -344,10 +365,10 @@ async function viewAvailableCourses(req, res) {
       `,
       [studentInstitution]
         );
+    connection.release();
 
     }
 
-    connection.release();
 
     const formatted = courses.map(c => ({
       course_name: c.course_name,
@@ -417,9 +438,9 @@ async function viewStatistics(req, res) {
       "SELECT id, instructor_id FROM courses WHERE (course_code = ? OR course_name = ?) AND institution = ?",
       [course, course, institution]
     );
+    connection.release();
 
     if (!courseRows.length) {
-      connection.release();
       return res.status(404).json({ error: 'Course not found for institution' });
     }
 
@@ -447,6 +468,7 @@ async function viewStatistics(req, res) {
         `,
         [studentId, exam_period, course_id, studentId, exam_period, course_id]
       );
+      connection.release();
 
       if (!gradeCheck.length) {
         connection.release();
@@ -465,9 +487,9 @@ async function viewStatistics(req, res) {
         "SELECT 1 FROM instructors WHERE id = ? AND institution = ?",
         [instructorId, institution]
       );
+      connection.release();
 
       if (!instCheck.length) {
-        connection.release();
         return res.status(403).json({ error: 'Instructor not part of this institution' });
       }
 
@@ -477,6 +499,7 @@ async function viewStatistics(req, res) {
         "SELECT 1 FROM courses WHERE id = ? AND institution = ?",
         [course_id, institution]
       );
+      connection.release();
 
       if (!courseCheck.length) {
         connection.release();
@@ -494,13 +517,14 @@ async function viewStatistics(req, res) {
        WHERE course_id = ? AND exam_period = ? AND status = 'final' AND institution = ?`,
       [course_id, exam_period, institution]
     );
-
+    connection.release();
     let analytics = await connection.query(
       `SELECT question_label, grade, count 
        FROM analytic_grade_distribution 
        WHERE course_id = ? AND exam_period = ? AND status = 'final' AND institution = ?`,
       [course_id, exam_period, institution]
     );
+    connection.release();
 
     // 4. Αν δεν υπάρχουν final, δοκίμασε με initial
     if (!grades.length && !analytics.length) {
@@ -509,6 +533,7 @@ async function viewStatistics(req, res) {
          WHERE course_id = ? AND exam_period = ? AND status = 'initial' AND institution = ?`,
         [course_id, exam_period, institution]
       );
+      connection.release();
 
       analytics = await connection.query(
         `SELECT question_label, grade, count 
@@ -516,9 +541,9 @@ async function viewStatistics(req, res) {
          WHERE course_id = ? AND exam_period = ? AND status = 'initial' AND institution = ?`,
         [course_id, exam_period, institution]
       );
+      connection.release();
     }
 
-    connection.release();
 
     return res.json({
       course,

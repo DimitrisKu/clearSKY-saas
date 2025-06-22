@@ -14,7 +14,22 @@ const Navbar = (): React.ReactElement => {
           <Link to="/user-manager" className="hover:underline">User Manager</Link>
         )}
 
-        <Link to="/logout" className="hover:underline">Logout</Link>
+        {user?.role === "student" && (
+          <Link to="/viewgrades" className="hover:underline">View Grades</Link>
+        )}
+        {user?.role === "instructor" && (
+          <Link to="/postgrades" className="hover:underline">Post Grades</Link>
+        )}
+
+        <Link to="/statistics" className="hover:underline">Statistics</Link>
+
+        <Link
+          to="/logout"
+          className="bg-white text-blue-700 font-semibold px-3 py-1 rounded hover:bg-gray-100 transition"
+        >
+          Logout
+        </Link>
+
       </div>
     </nav>
   );
