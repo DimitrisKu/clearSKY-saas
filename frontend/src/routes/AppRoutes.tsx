@@ -6,7 +6,8 @@ import UserManager from "../pages/UserManager";
 import NavbarLayout from "../layouts/NavbarLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import StatisticsPage from "../pages/Statistics";
-import ReviewRequest from "../pages/ReviewRequest";
+import PostGrades from "../pages/Postgrades";
+import ViewGrades from "../pages/ViewGrades";
 
 
 const AppRoutes = () => {
@@ -28,6 +29,9 @@ const AppRoutes = () => {
           {/* Accessible to all authenticated users */}
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/statistics" element={<StatisticsPage />} />
+          <Route path="/postgrades" element={<PostGrades />} />
+
+          {/* Admin-only route */}
 
           {/* Institution-only route */}
           <Route
@@ -39,10 +43,10 @@ const AppRoutes = () => {
             }
           />
           <Route
-            path="/review-request"
+            path="/viewgrades"
             element={
               <ProtectedRoute requiredRole="student">
-                <ReviewRequest />
+                <ViewGrades />
               </ProtectedRoute>
             }
           />

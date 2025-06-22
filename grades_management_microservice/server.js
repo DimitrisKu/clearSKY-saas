@@ -42,7 +42,7 @@ app.post('/grades/upload/final', upload.single('file'), (req, res) => {
   postGrades(req, res);
 });
 
-app.get('/grades/validateExcel', upload.single('file'), (req, res) => {
+app.post('/grades/validateExcel', upload.single('file'), (req, res) => {
   req.body.status = 'final';
   validateExcel(req, res);
 });

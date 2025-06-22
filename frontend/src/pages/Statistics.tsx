@@ -108,10 +108,11 @@ const Statistics = () => {
       </table>
 
 
-        {activeLabel && (
+        {gradeDistribution.length > 0  && selectedCourse && (
         <div className="bg-white p-6 shadow rounded">
             <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-semibold">{selectedCourse?.course_name}</h3>
+            {activeData.length > 0 && (
             <div className="space-x-2">
                 <button
                 onClick={() => setActiveQuestionIndex(i => (i - 1 + questionLabels.length) % questionLabels.length)}
@@ -126,6 +127,7 @@ const Statistics = () => {
                 →
                 </button>
             </div>
+            )}
             </div>
 
             <div className="grid grid-cols-2 gap-6">
@@ -144,18 +146,20 @@ const Statistics = () => {
             </div>
 
             {/* Question-Specific Chart */}
-            <div className="bg-white p-4 rounded shadow">
+            {activeData.length > 0 && (
+              <div className="bg-white p-4 rounded shadow">
                 <h4 className="text-sm font-semibold mb-2">Question {activeLabel}</h4>
                 <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={activeData}>
+                  <BarChart data={activeData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="grade" />
                     <YAxis />
                     <Tooltip />
                     <Bar dataKey="count" fill="#10b981" />
-                </BarChart>
+                  </BarChart>
                 </ResponsiveContainer>
-            </div>
+              </div>
+            )}
             </div>
         </div>
         )}
