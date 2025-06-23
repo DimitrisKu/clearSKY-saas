@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import axios from "axios";
 import { authService } from "../services/authService";
 import { toast } from "react-toastify";
@@ -18,7 +18,9 @@ const ViewGrades = () => {
     exam_period: string;
     status: string;
     grade: string | null;
-    analytic_grades: { question: string; grade: string }[];
+    analytic_grades: {
+      question_label: ReactNode; question: string; grade: string 
+}[];
   }>(null);
   const [reviewReply, setReviewReply] = useState<null | {
   reply: {
@@ -32,7 +34,7 @@ const ViewGrades = () => {
   };
   request: {
     course: string;
-    exam_period: string;
+    period: string;
     message: string;
     created_at: string;
   };
@@ -197,123 +199,107 @@ const handleAcknowledge = async (requestId: number) => {
 
 
 
-  return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-3xl font-semibold mb-6 text-center">View Grades</h1>
+return (
+  <div className="viewgrades-page">
+    <h1 className="viewgrades-title">View Grades</h1>
 
-      {/* Modern Table */}
-      <div className="overflow-x-auto rounded shadow">
-        <table className="w-full text-sm text-left text-gray-700 border">
-          <thead className="bg-blue-100 text-gray-800 uppercase text-xs">
-            <tr>
-              <th className="px-4 py-3 border">Course</th>
-              <th className="px-4 py-3 border">Exam Period</th>
-              <th className="px-4 py-3 border">Status</th>
-              <th className="px-4 py-3 border">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {courses.map((c, idx) => {
-              const isOpen = c.final_submission === null;
-              return (
-                <tr key={idx} className="bg-white hover:bg-gray-50 transition">
-                  <td className="px-4 py-2 border">{c.course_name}</td>
-                  <td className="px-4 py-2 border">{c.exam_period}</td>
-                  <td className="px-4 py-2 border">
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        isOpen ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-600"
-                      }`}
-                    >
-                      {isOpen ? "Open" : "Closed"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 border flex flex-col gap-2">
-                    <button
-                      onClick={() => handleViewGrades(c)}
-                      className="bg-blue-600 text-white px-3 py-1.5 rounded text-sm hover:bg-blue-700 transition"
-                    >
-                      View My Grades
-                    </button>
-
-                    <button
-                      onClick={() => handleAskForReview(c)}
-                      disabled={!isOpen}
-                      className={`px-3 py-1.5 rounded text-sm transition ${
-                        isOpen
-                          ? "bg-blue-600 text-white hover:bg-blue-700"
-                          : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                      }`}
-                    >
-                      Ask for Review
-                    </button>
-                    <button
-                      onClick={() => handleViewReviewReply(c)}
-                      className="bg-blue-600 text-white px-3 py-1.5 rounded text-sm hover:bg-blue-700 transition"
-                    >
-                      View Review Reply
-                    </button>
-
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Review Form */}
-      {selectedCourse && (
-        <div className="mt-8 border-t pt-6">
-          <h2 className="text-xl font-semibold mb-4">
-            Request Review for:{" "}
-            <span className="text-blue-700">
-              {selectedCourse.course_name} ({selectedCourse.exam_period})
-            </span>
-          </h2>
-
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value.slice(0, 200))}
-            placeholder="Message to instructor (max 200 characters)"
-            className="w-full border rounded p-3 mb-4 resize-none shadow-sm"
-            rows={4}
-          />
-
-          <button
-            onClick={handleSubmit}
-            className="bg-green-600 text-white px-5 py-2 rounded hover:bg-green-700 transition"
-          >
-            Submit My Request
-          </button>
-        </div>
-      )}
-      {viewedGrade && (
-  <div className="mt-8 border-t pt-6">
-    <h2 className="text-xl font-semibold mb-2">
-      Grades for: <span className="text-blue-700">{viewedGrade.course}</span> (
-      <span>{viewedGrade.exam_period}</span>)
-    </h2>
-
-    <div className="mb-3 text-sm">
-      <strong>Status:</strong> {viewedGrade.status || "-"} <br />
-      <strong>Total Grade:</strong> {viewedGrade.grade ?? "-"}
+    {/* Courses Table */}
+    <div className="viewgrades-card">
+      <table className="viewgrades-table">
+        <thead>
+          <tr>
+            <th>Course</th>
+            <th>Exam Period</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {courses.map((c, idx) => {
+            const isOpen = c.final_submission === null;
+            return (
+              <tr key={idx}>
+                <td>{c.course_name}</td>
+                <td>{c.exam_period}</td>
+                <td>
+                  <span className={`viewgrades-status ${isOpen ? "open" : "closed"}`}>
+                    {isOpen ? "Open" : "Closed"}
+                  </span>
+                </td>
+                <td className="viewgrades-actions">
+                  <button onClick={() => handleViewGrades(c)} className="viewgrades-button">
+                    View My Grades
+                  </button>
+                  <button
+                    onClick={() => handleAskForReview(c)}
+                    disabled={!isOpen}
+                    className={`viewgrades-button ${!isOpen ? "disabled" : ""}`}
+                  >
+                    Ask for Review
+                  </button>
+                  <button onClick={() => handleViewReviewReply(c)} className="viewgrades-button">
+                    View Review Reply
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
 
-    <h3 className="font-semibold mt-4 mb-2">Analytic Grades</h3>
-        {Array.isArray(viewedGrade.analytic_grades) && viewedGrade.analytic_grades.length > 0 ? (
-          <table className="w-full text-sm border">
-            <thead className="bg-gray-100 text-left">
+    {/* Review Form */}
+    {selectedCourse && (
+      <div className="viewgrades-card">
+        <h2 className="section-title">
+          Request Review for:{" "}
+          <span className="viewgrades-highlight">
+            {selectedCourse.course_name} ({selectedCourse.exam_period})
+          </span>
+        </h2>
+
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value.slice(0, 200))}
+          placeholder="Message to instructor (max 200 characters)"
+          rows={4}
+          className="viewgrades-textarea"
+        />
+
+        <button onClick={handleSubmit} className="viewgrades-confirm">
+          Submit My Request
+        </button>
+      </div>
+    )}
+
+    {/* Grade Info */}
+    {viewedGrade && (
+      <div className="viewgrades-card">
+        <h2 className="section-title">
+          Grades for:{" "}
+          <span className="viewgrades-highlight">{viewedGrade.course}</span> (
+          {viewedGrade.exam_period})
+        </h2>
+
+        <div className="mb-3 text-sm">
+          <strong>Status:</strong> {viewedGrade.status || "-"} <br />
+          <strong>Total Grade:</strong> {viewedGrade.grade ?? "-"}
+        </div>
+
+        <h3 className="font-semibold mt-4 mb-2">Analytic Grades</h3>
+        {viewedGrade.analytic_grades?.length > 0 ? (
+          <table className="viewgrades-table">
+            <thead>
               <tr>
-                <th className="border px-3 py-1">Question</th>
-                <th className="border px-3 py-1">Grade</th>
+                <th>Question</th>
+                <th>Grade</th>
               </tr>
             </thead>
             <tbody>
               {viewedGrade.analytic_grades.map((a, i) => (
                 <tr key={i}>
-                  <td className="border px-3 py-1">{a.question_label}</td>
-                  <td className="border px-3 py-1">{a.grade}</td>
+                  <td>{a.question_label}</td>
+                  <td>{a.grade}</td>
                 </tr>
               ))}
             </tbody>
@@ -321,75 +307,48 @@ const handleAcknowledge = async (requestId: number) => {
         ) : (
           <p className="text-sm italic text-gray-500">No analytic grades available.</p>
         )}
+      </div>
+    )}
 
-  </div>
-)}
-{reviewReply && (
-  <div className="mt-10 border-t pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-    {/* Left: Original Review Request */}
-    <div>
-      <h3 className="text-lg font-semibold mb-2">Review Request</h3>
-      <p>
-        <strong>Course:</strong> {reviewReply.request.course}
-      </p>
-      <p>
-        <strong>Period:</strong> {reviewReply.request.exam_period}
-      </p>
-      <p>
-        <strong>Message:</strong> {reviewReply.request.message}
-      </p>
-      <p>
-        <strong>Requested At:</strong>{" "}
-        {new Date(reviewReply.request.created_at).toLocaleString()}
-      </p>
-    </div>
-
-    {/* Right: Instructor Reply */}
-    <div>
-      <h3 className="text-lg font-semibold mb-2">Instructor Reply</h3>
-      <p>
-        <strong>Status:</strong> {reviewReply.reply.status}
-      </p>
-      <p>
-        <strong>Message:</strong> {reviewReply.reply.message}
-      </p>
-      <p>
-        <strong>Replied At:</strong>{" "}
-        {new Date(reviewReply.reply.replied_at).toLocaleString()}
-      </p>
-
-      {reviewReply.reply.attachment_path && (
-        <p>
-          <strong>Attachment:</strong>{" "}
-          <a
-            href={reviewReply.reply.attachment_path}
-            className="text-blue-600 underline"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View File
-          </a>
-        </p>
-      )}
-
-      {!reviewReply.reply.ack && (
-        <button
-          onClick={() =>
-            handleAcknowledge(reviewReply.reply.review_request_id)
-          }
-          className="mt-3 bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition"
-        >
-          Acknowledge Reply
-        </button>
-      )}
-    </div>
-  </div>
-)}
-
-
-
+    {/* Instructor Reply */}
+    {reviewReply && (
+      <div className="viewgrades-card grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <h3 className="text-lg font-semibold mb-2">Review Request</h3>
+          <p><strong>Course:</strong> {reviewReply.request.course}</p>
+          <p><strong>Period:</strong> {reviewReply.request.period}</p>
+          <p><strong>Message:</strong> {reviewReply.request.message}</p>
+          <p><strong>Requested At:</strong> {new Date(reviewReply.request.created_at).toLocaleString()}</p>
         </div>
-      );
-    };
 
-    export default ViewGrades;
+        <div>
+          <h3 className="text-lg font-semibold mb-2">Instructor Reply</h3>
+          <p><strong>Status:</strong> {reviewReply.reply.status}</p>
+          <p><strong>Message:</strong> {reviewReply.reply.message}</p>
+          <p><strong>Replied At:</strong> {new Date(reviewReply.reply.replied_at).toLocaleString()}</p>
+
+          {reviewReply.reply.attachment_path && (
+            <p>
+              <strong>Attachment:</strong>{" "}
+              <a href={reviewReply.reply.attachment_path} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">
+                View File
+              </a>
+            </p>
+          )}
+
+          {!reviewReply.reply.ack && (
+            <button
+              onClick={() => handleAcknowledge(reviewReply.reply.review_request_id)}
+              className="viewgrades-confirm mt-3"
+            >
+              Acknowledge Reply
+            </button>
+          )}
+        </div>
+      </div>
+    )}
+  </div>
+);
+}
+
+export default ViewGrades;

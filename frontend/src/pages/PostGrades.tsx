@@ -93,15 +93,16 @@ const PostGrades = () => {
 };
 
 
-  return (
-    <div className="p-8 space-y-8">
-      <div className="border rounded shadow p-4 bg-white">
-        <h2 className="text-lg font-semibold mb-4">Post Grades</h2>
-            <p className="mb-4">
-            Upload an XLSX file containing grades for the course. You can submit either initial or final grades.</p>
-        <div className="flex flex-wrap items-center space-x-4 mb-4">
+    return (
+    <div className="grades-page">
+      <div className="grades-card">
+        <h2 className="grades-title">Post Grades</h2>
+        <p className="grades-subtext">
+          Upload an XLSX file containing grades for the course. You can submit either initial or final grades.
+        </p>
+
+        <div className="grades-controls">
           <select
-            className="border px-2 py-1 rounded"
             value={gradesType}
             onChange={(e) => setGradesType(e.target.value as "initial" | "final")}
           >
@@ -109,73 +110,38 @@ const PostGrades = () => {
             <option value="final">Final</option>
           </select>
 
-          <input
-            type="file"
-            accept=".xlsx"
-            className="border px-2 py-1 rounded"
-            onChange={handleFileChange}
-          />
-          <button
-            onClick={handleUpload}
-            className="bg-gray-300 hover:bg-gray-400 px-3 py-1 rounded"
-            disabled={!file}
-          >
+          <input type="file" accept=".xlsx" onChange={handleFileChange} />
+          <button onClick={handleUpload} disabled={!file}>
             Submit {gradesType.toUpperCase()} grades
           </button>
         </div>
       </div>
 
-      <div className="border rounded shadow p-4 bg-white">
-        <h2 className="text-lg font-semibold mb-4">XLSX file parsing</h2>
+      <div className="grades-card">
+        <h2 className="grades-title">XLSX File Parsing</h2>
 
-        <div className="space-y-4">
+        <div className="grades-parse-grid">
           <div>
-            <label className="block text-sm font-medium">Course:</label>
-            <input
-              type="text"
-              className="w-full border px-2 py-1 rounded"
-              readOnly
-              value={parsedInfo?.course_name || ""}
-            />
+            <label>Course:</label>
+            <input type="text" readOnly value={parsedInfo?.course_name || ""} />
           </div>
-
           <div>
-            <label className="block text-sm font-medium">Period:</label>
-            <input
-              type="text"
-              className="w-full border px-2 py-1 rounded"
-              readOnly
-              value={parsedInfo?.exam_period || ""}
-            />
+            <label>Period:</label>
+            <input type="text" readOnly value={parsedInfo?.exam_period || ""} />
           </div>
-
-          <div className="flex items-center space-x-4">
-            <div className="flex-1">
-              <label className="block text-sm font-medium">n. of grades</label>
-              <input
-                type="text"
-                className="w-full border px-2 py-1 rounded"
-                readOnly
-                value={parsedInfo?.number_of_grades ?? ""}
-              />
-            </div>
-
-            <button
-              onClick={handleConfirmUpload}// to be implemented later
-              disabled={!parsedInfo}
-              className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
-            >
-              CONFIRM
-            </button>
-
-            <button
-              onClick={handleCancel}
-              disabled={!parsedInfo}
-              className="bg-gray-300 hover:bg-gray-400 px-3 py-1 rounded"
-            >
-              CANCEL
-            </button>
+          <div>
+            <label>n. of grades:</label>
+            <input type="text" readOnly value={parsedInfo?.number_of_grades ?? ""} />
           </div>
+        </div>
+
+        <div className="grades-actions">
+          <button onClick={handleConfirmUpload} disabled={!parsedInfo} className="confirm-btn">
+            Confirm
+          </button>
+          <button onClick={handleCancel} disabled={!parsedInfo} className="cancel-btn">
+            Cancel
+          </button>
         </div>
       </div>
     </div>

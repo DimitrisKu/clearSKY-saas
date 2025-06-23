@@ -64,31 +64,30 @@ const Statistics = () => {
   const activeData = questionCharts[activeLabel] || [];
 
   return (
-    <div className="p-8 bg-gray-50 min-h-screen">
-        <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">Available Courses</h1>
+    <div className="stats-page">
+      <div className="stats-header">
 
         {selectedCourse && (
-            <button
+          <button
             onClick={() => {
-                setSelectedCourse(null);
-                setGradeDistribution([]);
-                setQuestionCharts({});
+              setSelectedCourse(null);
+              setGradeDistribution([]);
+              setQuestionCharts({});
             }}
-            className="text-sm bg-gray-200 hover:bg-gray-300 text-black px-3 py-1 rounded flex items-center gap-1"
-            >
+            className="nav-btn"
+          >
             <span>←</span> Courses
-            </button>
+          </button>
         )}
-        </div>
+      </div>
 
-      <table className="w-full bg-white shadow rounded mb-6 text-sm">
+      <table className="stats-table">
         <thead>
-          <tr className="bg-gray-200 text-left">
-            <th className="p-2">Course name</th>
-            <th className="p-2">Exam period</th>
-            <th className="p-2">Initial grades</th>
-            <th className="p-2">Final grades</th>
+          <tr>
+            <th>Course name</th>
+            <th>Exam period</th>
+            <th>Initial grades</th>
+            <th>Final grades</th>
           </tr>
         </thead>
         <tbody>
@@ -96,59 +95,64 @@ const Statistics = () => {
             <tr
               key={idx}
               onClick={() => fetchStatistics(course)}
-              className="cursor-pointer hover:bg-blue-50"
+              className="table-row"
             >
-              <td className="p-2">{course.course_name}</td>
-              <td className="p-2">{course.exam_period}</td>
-              <td className="p-2">{course.initial_submission || "-"}</td>
-              <td className="p-2">{course.final_submission || "-"}</td>
+              <td>{course.course_name}</td>
+              <td>{course.exam_period}</td>
+              <td>{course.initial_submission || "-"}</td>
+              <td>{course.final_submission || "-"}</td>
             </tr>
           ))}
         </tbody>
       </table>
 
-
-        {gradeDistribution.length > 0  && selectedCourse && (
-        <div className="bg-white p-6 shadow rounded">
-            <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold">{selectedCourse?.course_name}</h3>
+      {gradeDistribution.length > 0 && selectedCourse && (
+        <div className="stats-card">
+          <div className="stats-card-header">
+            <h3 className="section-title">{selectedCourse?.course_name}</h3>
             {activeData.length > 0 && (
-            <div className="space-x-2">
+              <div className="chart-nav">
                 <button
-                onClick={() => setActiveQuestionIndex(i => (i - 1 + questionLabels.length) % questionLabels.length)}
-                className="px-3 py-1 bg-gray-200 rounded"
+                  onClick={() =>
+                    setActiveQuestionIndex(
+                      (i) => (i - 1 + questionLabels.length) % questionLabels.length
+                    )
+                  }
+                  className="nav-btn"
                 >
-                ←
+                  ←
                 </button>
                 <button
-                onClick={() => setActiveQuestionIndex(i => (i + 1) % questionLabels.length)}
-                className="px-3 py-1 bg-gray-200 rounded"
+                  onClick={() =>
+                    setActiveQuestionIndex(
+                      (i) => (i + 1) % questionLabels.length
+                    )
+                  }
+                  className="nav-btn"
                 >
-                →
+                  →
                 </button>
-            </div>
+              </div>
             )}
-            </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-6">
-            {/* Overall Grade Distribution */}
-            <div className="bg-white p-4 rounded shadow">
-                <h4 className="text-sm font-semibold mb-2">Grade Distribution</h4>
-                <ResponsiveContainer width="100%" height={250}>
+          <div className="chart-grid">
+            <div className="chart-card">
+              <h4 className="section-title">Grade Distribution</h4>
+              <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={gradeDistribution}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="grade" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="count" fill="#3b82f6" />
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="grade" />
+                  <YAxis />
+                  <Tooltip />
+                  <Bar dataKey="count" fill="#3b82f6" />
                 </BarChart>
-                </ResponsiveContainer>
+              </ResponsiveContainer>
             </div>
 
-            {/* Question-Specific Chart */}
             {activeData.length > 0 && (
-              <div className="bg-white p-4 rounded shadow">
-                <h4 className="text-sm font-semibold mb-2">Question {activeLabel}</h4>
+              <div className="chart-card">
+                <h4 className="section-title">Question {activeLabel}</h4>
                 <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={activeData}>
                     <CartesianGrid strokeDasharray="3 3" />
@@ -160,11 +164,11 @@ const Statistics = () => {
                 </ResponsiveContainer>
               </div>
             )}
-            </div>
+          </div>
         </div>
-        )}
-
+      )}
     </div>
+
   );
 };
 
