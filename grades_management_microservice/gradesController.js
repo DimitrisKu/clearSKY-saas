@@ -98,6 +98,21 @@ async function postGrades(req, res) {
 
         // ➤ Delete old initial grades if final upload
         if (status === 'final') {
+            const exists = await connection.query(`
+                SELECT * FROM grade_uploads WHERE course_id = ? AND exam_period = ? AND status = 'final'
+            `, [course_id, exam_period]);
+            connection.release();
+            if (exists.length>0) { return res.status(400).json({ error: 'Final grades already uploaded for this course and period' }); }
+
+            const doesntExist = await connection.query(`
+                SELECT * FROM grade_uploads WHERE course_id = ? AND exam_period = ? AND status = 'initial'
+            `, [course_id, exam_period]); 
+            
+            connection.release();
+            
+            if (doesntExist.length === 0) {
+                return res.status(400).json({ error: 'No initial grades found for this course and period' });
+            }
             await connection.query(`
                 DELETE ig FROM initial_grades ig
                 JOIN grade_uploads gu ON gu.id = ig.upload_id
@@ -105,6 +120,22 @@ async function postGrades(req, res) {
             `, [course_id, exam_period]);
             connection.release();
         }
+
+        if (status === 'initial') {
+            const existsinitial = await connection.query(`SELECT * FROM grade_uploads WHERE course_id = ? AND exam_period = ? AND status = 'initial'`, [course_id, exam_period]);  
+            connection.release();
+            if (existsinitial.length > 0) {
+                return res.status(400).json({ error: 'Initial grades already uploaded for this course and period' });
+            }
+            
+            const existsfinal = await connection.query(`SELECT * FROM grade_uploads WHERE course_id = ? AND exam_period = ? AND status = 'final'`, [course_id, exam_period]);  
+            connection.release();
+            if (existsfinal.length > 0) {
+                return res.status(400).json({ error: 'Final grades uploades' });
+            }
+        }
+
+
 
         // ➤ Insert into grade_uploads
         const uploadResult = await connection.query(
@@ -137,6 +168,7 @@ async function postGrades(req, res) {
                 student_id = insertResult.insertId;
                 connection.release();
             }
+
 
             // Insert grade
             const targetTable = status === 'final' ? 'final_grades' : 'initial_grades';
@@ -276,7 +308,7 @@ async function viewPersonalGrades(req, res) {
     const analyticTable = grade.status === 'final' ? 'analytic_grades_final' : 'analytic_grades_initial';
     const gradeKey = grade.status === 'final' ? 'final_grade_id' : 'initial_grade_id';
 
-    const [analytics] = await connection.query(
+    const analytics = await connection.query(
       `SELECT question_label, grade FROM ${analyticTable} WHERE ${gradeKey} = ? AND institution = ?`,
       [grade.grade_id, studentInstitution]
     );
