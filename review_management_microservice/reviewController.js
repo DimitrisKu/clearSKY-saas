@@ -191,7 +191,7 @@ async function getReplyByReviewId(req, res) {
         [course, period, studentId]
       );
       conn.release();
-      if (!check) {
+      if (!check || check.length === 0) {
         return res.status(403).json({ error: 'You dont have not requested a review' });
       }
       console.log("Check result:", check);
@@ -207,7 +207,7 @@ async function getReplyByReviewId(req, res) {
         [reviewId, instructorId]
       )
       conn.release();
-      if (!check) {
+      if (!check || check.length === 0) {
         return res.status(403).json({ error: 'You do not have permission to view this review request' });
       }
       console.log("Check result:", check);
@@ -219,7 +219,7 @@ async function getReplyByReviewId(req, res) {
       [reviewId]
     );
 
-    if (!reply) {
+    if (!reply || reply.length === 0) {
       return res.status(404).json({ error: 'No reply found for this review request' });
     }
 
@@ -250,7 +250,7 @@ async function getReviewById(req, res) {
         [course, period, studentId]
       )
       conn.release();
-      if (!check) {
+      if (!check || check.length === 0) {
         return res.status(403).json({ error: 'You do not have permission to view this review request' });
       }
       id = check[0].id; // Use the first matching review request ID
@@ -265,7 +265,7 @@ async function getReviewById(req, res) {
         [id, instructorId]
       )
       conn.release();
-      if (!check) {
+      if (!check || check.length === 0) {
         return res.status(403).json({ error: 'You do not have permission to view this review request' });
       }
     }
@@ -276,7 +276,7 @@ async function getReviewById(req, res) {
       [id]
     );
 
-    if (!review) {
+    if (!review || review.length === 0) {
       return res.status(404).json({ error: 'Review request not found' });
     }
     console.log("Review result:", review);
