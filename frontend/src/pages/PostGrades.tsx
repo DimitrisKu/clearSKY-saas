@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import axios from "axios";
 import { authService } from "../services/authService";
 import { toast } from "react-toastify";
@@ -12,6 +12,7 @@ const PostGrades = () => {
     number_of_grades: number;
   } | null>(null);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const API = import.meta.env.VITE_API_BASE_URL;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -27,11 +28,15 @@ const PostGrades = () => {
     formData.append("file", file);
 
     try {
-      const response = await axios.post(`${API}/grades/validateExcel`, formData,  {
+      const response = await axios.post(`${API}/grades/validateExcel`, formData, {
         headers: authService.getAuthHeaders(),
       });
 
       setParsedInfo(response.data);
+      setFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     } catch (err) {
       console.error("Validation failed:", err);
       let errorMessage = "Unknown error";
@@ -55,45 +60,52 @@ const PostGrades = () => {
   const handleCancel = () => {
     setFile(null);
     setParsedInfo(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const handleConfirmUpload = async () => {
-  if (!file) return;
+    if (!parsedInfo) return;
 
-  const formData = new FormData();
-  formData.append("file", file);
-
-  try {
-    const endpoint = `${API}/grades/upload/${gradesType}`;
-    const response = await axios.post(endpoint, formData, {
-        headers: authService.getAuthHeaders(),
-    });
-
-    toast.success(`Grades uploaded successfully! ${gradesType.toUpperCase()} grades posted.`);
-    setFile(null);
-    setParsedInfo(null);
-  } catch (err) {
-    console.error("Upload failed:", err);
-    let errorMessage = "Unknown error";
-    if (
-      typeof err === "object" &&
-      err !== null &&
-      "response" in err &&
-      typeof (err as any).response === "object" &&
-      (err as any).response !== null &&
-      "data" in (err as any).response &&
-      typeof (err as any).response.data === "object" &&
-      (err as any).response.data !== null &&
-      "error" in (err as any).response.data
-    ) {
-      errorMessage = (err as any).response.data.error;
+    const formData = new FormData();
+    if (file) {
+      formData.append("file", file);
     }
-    toast.error("Upload failed: " + errorMessage);
-  }
-};
 
+    try {
+      const endpoint = `${API}/grades/upload/${gradesType}`;
+      await axios.post(endpoint, formData, {
+        headers: authService.getAuthHeaders(),
+      });
 
-    return (
+      toast.success(`Grades uploaded successfully! ${gradesType.toUpperCase()} grades posted.`);
+      setFile(null);
+      setParsedInfo(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    } catch (err) {
+      console.error("Upload failed:", err);
+      let errorMessage = "Unknown error";
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "response" in err &&
+        typeof (err as any).response === "object" &&
+        (err as any).response !== null &&
+        "data" in (err as any).response &&
+        typeof (err as any).response.data === "object" &&
+        (err as any).response.data !== null &&
+        "error" in (err as any).response.data
+      ) {
+        errorMessage = (err as any).response.data.error;
+      }
+      toast.error("Upload failed: " + errorMessage);
+    }
+  };
+
+  return (
     <div className="grades-page">
       <div className="grades-card">
         <h2 className="grades-title">Post Grades</h2>
@@ -110,40 +122,47 @@ const PostGrades = () => {
             <option value="final">Final</option>
           </select>
 
-          <input type="file" accept=".xlsx" onChange={handleFileChange} />
+          <input
+            type="file"
+            accept=".xlsx"
+            onChange={handleFileChange}
+            ref={fileInputRef}
+          />
           <button onClick={handleUpload} disabled={!file}>
             Submit {gradesType.toUpperCase()} grades
           </button>
         </div>
       </div>
 
-      <div className="grades-card">
-        <h2 className="grades-title">XLSX File Parsing</h2>
+      {parsedInfo && (
+        <div className="grades-card">
+          <h2 className="grades-title">XLSX File Parsing</h2>
 
-        <div className="grades-parse-grid">
-          <div>
-            <label>Course:</label>
-            <input type="text" readOnly value={parsedInfo?.course_name || ""} />
+          <div className="grades-parse-grid">
+            <div>
+              <label>Course:</label>
+              <input type="text" readOnly value={parsedInfo.course_name} />
+            </div>
+            <div>
+              <label>Period:</label>
+              <input type="text" readOnly value={parsedInfo.exam_period} />
+            </div>
+            <div>
+              <label>n. of grades:</label>
+              <input type="text" readOnly value={parsedInfo.number_of_grades} />
+            </div>
           </div>
-          <div>
-            <label>Period:</label>
-            <input type="text" readOnly value={parsedInfo?.exam_period || ""} />
-          </div>
-          <div>
-            <label>n. of grades:</label>
-            <input type="text" readOnly value={parsedInfo?.number_of_grades ?? ""} />
+
+          <div className="grades-actions">
+            <button onClick={handleConfirmUpload} className="confirm-btn">
+              Confirm
+            </button>
+            <button onClick={handleCancel} className="cancel-btn">
+              Cancel
+            </button>
           </div>
         </div>
-
-        <div className="grades-actions">
-          <button onClick={handleConfirmUpload} disabled={!parsedInfo} className="confirm-btn">
-            Confirm
-          </button>
-          <button onClick={handleCancel} disabled={!parsedInfo} className="cancel-btn">
-            Cancel
-          </button>
-        </div>
-      </div>
+      )}
     </div>
   );
 };
