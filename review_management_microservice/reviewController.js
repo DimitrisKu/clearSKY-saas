@@ -20,7 +20,7 @@ async function requestReview(req, res) {
         `SELECT id FROM review_requests WHERE student_id = ? AND course = ? AND period = ?`,
         [student_id, course, period]
     );
-
+    conn.release();
     if (existing.length > 0) {
     return res.status(409).json({
         error: 'You have already submitted a review request for this course and period.'
@@ -46,13 +46,14 @@ async function requestReview(req, res) {
       [student_id, institution, instructor_id, course, period, message]
     );
 
+    conn.release();
+    
     res.status(201).json({
       message: 'Review request submitted successfully',
       request_id: result.insertId.toString(),
       status: 'pending'
     });
 
-    conn.release();
   } catch (error) {
     console.error('Error in requestReview:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -102,6 +103,7 @@ async function replyToReview(req, res) {
       [review_request_id, status, message || null, attachment_path || null]
     );
 
+    conn.release();
     // Step 2: Update review request status
     await conn.query(
       `UPDATE review_requests SET status = ? WHERE id = ?`,
@@ -137,6 +139,7 @@ async function acknowledgeReply(req, res) {
       [review_request_id, student_id]
     );
 
+    conn.release();
     if (!review) {
       return res.status(403).json({ error: 'You do not have permission to acknowledge this reply' });
     }
@@ -146,6 +149,8 @@ async function acknowledgeReply(req, res) {
       `SELECT id FROM review_replies WHERE review_request_id = ?`,
       [review_request_id]
     );
+
+    conn.release();
 
     if (!reply) {
       return res.status(404).json({ error: 'No reply exists for this review request' });
@@ -170,25 +175,27 @@ async function acknowledgeReply(req, res) {
 async function getReplyByReviewId(req, res) {
   let conn;
   try {
-    const { reviewId } = req.body;
-
+    let { course, period, reviewId } = req.body;
     conn = await pool.getConnection();
 
     const role = req.headers['x-user-role'];
-    conn = await pool.getConnection();
 
     if (role === 'student'){
       const studentId = req.headers['x-student-id'];
       if (!studentId) {
         return res.status(400).json({ error: 'Missing student ID' });
       }
+      
       const check = await conn.query(
-        `SELECT * FROM review_requests WHERE id = ? AND student_id = ?`,
-        [reviewId, studentId]
-      )
+        `SELECT id FROM review_requests WHERE course = ? AND period = ? AND student_id = ?`,
+        [course, period, studentId]
+      );
+      conn.release();
       if (!check) {
-        return res.status(403).json({ error: 'You do not have permission to view this review request' });
+        return res.status(403).json({ error: 'You dont have not requested a review' });
       }
+      console.log("Check result:", check);
+      reviewId = check[0].id; // ✅ Extract just the ID
     }
     else if (role === 'instructor') {
       const instructorId = req.headers['x-user-id'];
@@ -199,9 +206,11 @@ async function getReplyByReviewId(req, res) {
         `SELECT * FROM review_requests WHERE id = ? AND instructor_id = ?`,
         [reviewId, instructorId]
       )
+      conn.release();
       if (!check) {
         return res.status(403).json({ error: 'You do not have permission to view this review request' });
       }
+      console.log("Check result:", check);
     }
 
     const reply = await conn.query(
@@ -226,8 +235,9 @@ async function getReplyByReviewId(req, res) {
 async function getReviewById(req, res) {
   let conn;
   try {
-    const { id } = req.body;
+    let { course, period, id } = req.body;
     const role = req.headers['x-user-role'];
+      console.log("Incoming body:", req.body);
     conn = await pool.getConnection();
 
     if (role === 'student'){
@@ -236,12 +246,14 @@ async function getReviewById(req, res) {
         return res.status(400).json({ error: 'Missing student ID' });
       }
       const check = await conn.query(
-        `SELECT * FROM review_requests WHERE id = ? AND student_id = ?`,
-        [id, studentId]
+        `SELECT id FROM review_requests WHERE course = ? AND period = ? AND student_id = ?`,
+        [course, period, studentId]
       )
+      conn.release();
       if (!check) {
         return res.status(403).json({ error: 'You do not have permission to view this review request' });
       }
+      id = check[0].id; // Use the first matching review request ID
     }
     else if (role === 'instructor') {
       const instructorId = req.headers['x-user-id'];
@@ -252,13 +264,14 @@ async function getReviewById(req, res) {
         `SELECT * FROM review_requests WHERE id = ? AND instructor_id = ?`,
         [id, instructorId]
       )
+      conn.release();
       if (!check) {
         return res.status(403).json({ error: 'You do not have permission to view this review request' });
       }
     }
 
     const review = await conn.query(
-      `SELECT id, student_id, institution, course, period, message, status, created_at
+      `SELECT course, period, message,  created_at
        FROM review_requests WHERE id = ?`,
       [id]
     );
@@ -266,7 +279,7 @@ async function getReviewById(req, res) {
     if (!review) {
       return res.status(404).json({ error: 'Review request not found' });
     }
-
+    console.log("Review result:", review);
     res.status(200).json(review);
   } catch (error) {
     console.error('Error in getReviewById:', error);

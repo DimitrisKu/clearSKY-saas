@@ -10,7 +10,7 @@ CREATE TABLE institutions (
 
 CREATE TABLE students (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    student_code INT UNIQUE,  -- Corresponds to ΑΜ
+    student_code VARCHAR(20) UNIQUE,  -- Corresponds to ΑΜ
     fullname VARCHAR(100),
     email VARCHAR(100) UNIQUE,
     institution VARCHAR(50),  -- FK to institutions
@@ -76,7 +76,7 @@ CREATE TABLE grade_uploads (
 CREATE TABLE initial_grades (
     id INT AUTO_INCREMENT PRIMARY KEY,
     upload_id INT,
-    student_id INT,
+    student_id VARCHAR(20),  -- FK to students
     student_name VARCHAR(200),
     student_email VARCHAR(100), 
     exam_period VARCHAR(200), -- e.g., '2023-1'
@@ -94,7 +94,7 @@ CREATE TABLE initial_grades (
 CREATE TABLE final_grades (
     id INT AUTO_INCREMENT PRIMARY KEY,
     upload_id INT,
-    student_id INT,
+    student_id VARCHAR(20),  -- FK to students
     student_name VARCHAR(200),
     student_email VARCHAR(100), 
     exam_period VARCHAR(200), -- e.g., '2023-1'

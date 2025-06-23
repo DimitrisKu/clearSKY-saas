@@ -32,6 +32,10 @@ const Navbar = () => {
         {user?.role === "instructor" && (
           <Link to="/postgrades" className="hover:underline">Post Grades</Link>
         )}
+        {user?.role === "instructor" && (
+          <Link to="/review-requests" className="hover:underline">Review Requests</Link>
+        )}
+
         <Link to="/logout" className="hover:underline">
           Logout
         </Link>

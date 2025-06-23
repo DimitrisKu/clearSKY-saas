@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { authService } from "../services/authService";
+import { toast } from "react-toastify";
 
 const PostGrades = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -33,6 +34,21 @@ const PostGrades = () => {
       setParsedInfo(response.data);
     } catch (err) {
       console.error("Validation failed:", err);
+      let errorMessage = "Unknown error";
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "response" in err &&
+        typeof (err as any).response === "object" &&
+        (err as any).response !== null &&
+        "data" in (err as any).response &&
+        typeof (err as any).response.data === "object" &&
+        (err as any).response.data !== null &&
+        "error" in (err as any).response.data
+      ) {
+        errorMessage = (err as any).response.data.error;
+      }
+      toast.error("Validation failed: " + errorMessage);
     }
   };
 
@@ -53,12 +69,26 @@ const PostGrades = () => {
         headers: authService.getAuthHeaders(),
     });
 
-    alert("Grades uploaded successfully!");
+    toast.success(`Grades uploaded successfully! ${gradesType.toUpperCase()} grades posted.`);
     setFile(null);
     setParsedInfo(null);
   } catch (err) {
     console.error("Upload failed:", err);
-    alert("Upload failed. Please try again.");
+    let errorMessage = "Unknown error";
+    if (
+      typeof err === "object" &&
+      err !== null &&
+      "response" in err &&
+      typeof (err as any).response === "object" &&
+      (err as any).response !== null &&
+      "data" in (err as any).response &&
+      typeof (err as any).response.data === "object" &&
+      (err as any).response.data !== null &&
+      "error" in (err as any).response.data
+    ) {
+      errorMessage = (err as any).response.data.error;
+    }
+    toast.error("Upload failed: " + errorMessage);
   }
 };
 

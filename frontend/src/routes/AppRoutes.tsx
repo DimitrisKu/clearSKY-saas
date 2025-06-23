@@ -6,8 +6,10 @@ import UserManager from "../pages/UserManager";
 import NavbarLayout from "../layouts/NavbarLayout";
 import ProtectedRoute from "./ProtectedRoute";
 import StatisticsPage from "../pages/Statistics";
-import PostGrades from "../pages/Postgrades";
+import PostGrades from "../pages/PostGrades";
 import ViewGrades from "../pages/ViewGrades";
+import ReviewRequests from "../pages/ReviewRequests";
+
 
 
 const AppRoutes = () => {
@@ -50,8 +52,14 @@ const AppRoutes = () => {
               </ProtectedRoute>
             }
           />
-
-         
+          <Route
+            path="/review-requests"
+            element={
+              <ProtectedRoute requiredRole="instructor">
+                <ReviewRequests />
+              </ProtectedRoute>
+            }
+          />
         </Route>
 
         {/* Catch-all route */}

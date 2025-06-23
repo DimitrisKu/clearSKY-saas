@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import axios from "axios";
 import { authService } from "../services/authService";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { toast } from "react-toastify";
+
 
 
 const UserManager = (): React.ReactElement => {
@@ -10,7 +12,6 @@ const UserManager = (): React.ReactElement => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [studentId, setStudentId] = useState("");
-  const [message, setMessage] = useState("");
 
   const API = import.meta.env.VITE_API_BASE_URL;
 
@@ -31,11 +32,25 @@ const UserManager = (): React.ReactElement => {
       await axios.post(`${API}/auth/register`, getPayload(), {
         headers: authService.getAuthHeaders(),
       });
-      setMessage("✅ User added successfully!");
+      toast.success(" User " + username + " added successfully!");
       resetForm();
     } catch (error) {
       console.error("Add user error:", error);
-      setMessage("❌ Error adding user.");
+      let errorMessage = "Unknown error";
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as any).response === "object" &&
+        (error as any).response !== null &&
+        "data" in (error as any).response &&
+        typeof (error as any).response.data === "object" &&
+        (error as any).response.data !== null &&
+        "error" in (error as any).response.data
+      ) {
+        errorMessage = (error as any).response.data.error;
+      }
+      toast.error(" Error adding user: " + errorMessage);
     }
   };
 
@@ -44,11 +59,25 @@ const UserManager = (): React.ReactElement => {
       await axios.post(`${API}/auth/changePassword`, getPayload(), {
         headers: authService.getAuthHeaders(),
       });
-      setMessage("✅ Password changed successfully!");
+      toast.success(" Password changed successfully!");
       resetForm();
     } catch (error) {
       console.error("Change password error:", error);
-      setMessage("❌ Error changing password.");
+      let errorMessage = "Unknown error";
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "response" in error &&
+        typeof (error as any).response === "object" &&
+        (error as any).response !== null &&
+        "data" in (error as any).response &&
+        typeof (error as any).response.data === "object" &&
+        (error as any).response.data !== null &&
+        "error" in (error as any).response.data
+      ) {
+        errorMessage = (error as any).response.data.error;
+      }
+      toast.error(" Error changing password: " + errorMessage);
     }
   };
 
@@ -61,12 +90,6 @@ const UserManager = (): React.ReactElement => {
   return (
     <div className="max-w-md mx-auto mt-10 p-6 bg-white shadow rounded">
       <h2 className="text-2xl font-bold mb-4">User Manager</h2>
-
-      {message && (
-        <div className="mb-4 text-sm text-center font-medium text-blue-700">
-          {message}
-        </div>
-      )}
 
       <div className="space-y-4">
         <div>

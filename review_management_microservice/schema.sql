@@ -3,7 +3,7 @@ USE clearSKY_reviews;
 
 CREATE TABLE review_requests (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    student_id INT NOT NULL,
+    student_id VARCHAR(20) NOT NULL,
     institution VARCHAR(50) NOT NULL,
     instructor_id INT NOT NULL,
     course VARCHAR(255) NOT NULL,
