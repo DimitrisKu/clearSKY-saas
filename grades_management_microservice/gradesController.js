@@ -113,12 +113,7 @@ async function postGrades(req, res) {
             if (doesntExist.length === 0) {
                 return res.status(400).json({ error: 'No initial grades found for this course and period' });
             }
-            await connection.query(`
-                DELETE ig FROM initial_grades ig
-                JOIN grade_uploads gu ON gu.id = ig.upload_id
-                WHERE gu.course_id = ? AND gu.exam_period = ?
-            `, [course_id, exam_period]);
-            connection.release();
+            
         }
 
         if (status === 'initial') {
@@ -206,8 +201,7 @@ async function postGrades(req, res) {
         }
         
 
-        await connection.query(`DELETE FROM grade_distribution WHERE course_id = ? AND exam_period = ? AND status = ?`, [course_id, exam_period, status]);
-        connection.release();
+  
         await connection.query(`
         INSERT INTO grade_distribution (course_id, exam_period, grade, count, status, institution)
         SELECT ?, exam_period, grade, COUNT(*), ?, ?
@@ -224,8 +218,7 @@ async function postGrades(req, res) {
         const gradeTable = status === 'final' ? 'final_grades' : 'initial_grades';
         const gradeKey = status === 'final' ? 'final_grade_id' : 'initial_grade_id';
 
-        await connection.query(`DELETE FROM analytic_grade_distribution WHERE course_id = ? AND exam_period = ? AND status = ?`, [course_id, exam_period, status]);
-        connection.release();
+        
         await connection.query(`
         INSERT INTO analytic_grade_distribution (course_id, exam_period, question_label, grade, count, status, institution)
         SELECT ?, ?, ag.question_label, ag.grade, COUNT(*), ?, ?
