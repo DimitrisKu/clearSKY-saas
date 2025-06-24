@@ -18,43 +18,43 @@ interface ReviewRequest {
 const ReviewRequests = () => {
   const [requests, setRequests] = useState<ReviewRequest[]>([]);
   const [loading, setLoading] = useState(true);
-
   const [selectedRequest, setSelectedRequest] = useState<ReviewRequest | null>(null);
   const [replyStatus, setReplyStatus] = useState("accepted");
   const [replyMessage, setReplyMessage] = useState("");
   const [attachmentPath, setAttachmentPath] = useState("");
   const [reviewDetail, setReviewDetail] = useState<{
-  course: string;
-  period: string;
-  message: string;
-  created_at: string;
-} | null>(null);
+    course: string;
+    period: string;
+    message: string;
+    created_at: string;
+  } | null>(null);
 
 
-  useEffect(() => {
     const fetchRequests = async () => {
       try {
         const res = await axios.get(`${API}/reviews/instructor`, {
           headers: authService.getAuthHeaders(),
         });
         setRequests(res.data);
-      } catch (err) {
+      } catch {
         toast.error("Failed to fetch review requests.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchRequests();
-  }, []);
+    useEffect(() => {
+     fetchRequests();
+    }, []);
 
   const handleSubmitReply = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!selectedRequest) return;
 
     const confirmed = window.confirm(
       "Are you sure you want to send this reply? This action is final."
     );
-    if (!confirmed || !selectedRequest) return;
+    if (!confirmed) return;
 
     try {
       await axios.post(
@@ -69,154 +69,161 @@ const ReviewRequests = () => {
           headers: authService.getAuthHeaders(),
         }
       );
-
       toast.success("Reply sent successfully.");
       setSelectedRequest(null);
-    } catch (err) {
+      setReviewDetail(null);
+
+      setLoading(true);
+      fetchRequests();
+    } catch {
       toast.error("Failed to send reply.");
     }
   };
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6">Review Requests</h1>
+    <div className="grades-page">
+      <div className="grades-card">
+        <h1 className="grades-title">Review Requests</h1>
 
-      {loading ? (
-        <p className="text-gray-500">Loading...</p>
-      ) : requests.length === 0 ? (
-        <p className="text-gray-500">No review requests found.</p>
-      ) : (
-        <table className="w-full text-sm border mb-8">
-          <thead className="bg-gray-100 text-left">
-            <tr>
-              <th className="px-3 py-2 border">Course</th>
-              <th className="px-3 py-2 border">Exam Period</th>
-              <th className="px-3 py-2 border">Student ID</th>
-              <th className="px-3 py-2 border">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {requests.map((r) => (
-              <tr key={r.id} className="hover:bg-gray-50">
-                <td className="px-3 py-2 border">{r.course}</td>
-                <td className="px-3 py-2 border">{r.period}</td>
-                <td className="px-3 py-2 border">{r.student_id}</td>
-                <td className="px-3 py-2 border">
-                  <button
-                   onClick={async () => {
-                      setSelectedRequest(r);
-                      setReplyStatus("accepted");
-                      setReplyMessage("");
-                      setAttachmentPath("");
+        {loading ? (
+          <p className="text-gray-500">Loading...</p>
+        ) : requests.length === 0 ? (
+          <p className="text-gray-500">No review requests found.</p>
+        ) : (
+          <table className="stats-table">
+            <thead>
+              <tr>
+                <th>Course</th>
+                <th>Exam Period</th>
+                <th>Student ID</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.map((r) => (
+                <tr key={r.id} className="table-row">
+                  <td>{r.course}</td>
+                  <td>{r.period}</td>
+                  <td>{r.student_id}</td>
+                  <td>
+                    <button
+                      className="viewgrades-button"
+                      onClick={async () => {
+                        setSelectedRequest(r);
+                        setReplyStatus("accepted");
+                        setReplyMessage("");
+                        setAttachmentPath("");
 
-                      try {
-                        console.log("Fetching review details for ID:", r.id);
-                        const res = await axios.post(`${API}/reviews/view`, {
-                          course: null,
-                          period: null,
-                          id: r.id,
-                        }, {
-                          headers: authService.getAuthHeaders(),
-                        });
-                        console.log("Review details fetched:", res);
-
-                        if (Array.isArray(res.data) && res.data.length > 0) {
-                          setReviewDetail(res.data[0]); // ✅ Use the first item
-                        } else {
+                        try {
+                          const res = await axios.post(
+                            `${API}/reviews/view`,
+                            {
+                              course: null,
+                              period: null,
+                              id: r.id,
+                            },
+                            {
+                              headers: authService.getAuthHeaders(),
+                            }
+                          );
+                          if (Array.isArray(res.data) && res.data.length > 0) {
+                            setReviewDetail(res.data[0]);
+                          } else {
+                            setReviewDetail(null);
+                          }
+                        } catch {
+                          toast.error("Failed to fetch review details.");
                           setReviewDetail(null);
                         }
-                      } catch {
-                        toast.error("Failed to fetch review details.");
-                        setReviewDetail(null);
-                      }
-                    }}
-                    className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 transition"
-                  >
-                    Reply
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+                      }}
+                    >
+                      Reply
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
 
       {selectedRequest && (
-  <div className="mt-8 border-t pt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-    {/* Left: Review Request Detail */}
-    <div>
-      <h2 className="text-xl font-semibold mb-4">Review Request</h2>
-      {reviewDetail ? (
-        <div className="space-y-2">
-          <p>
-            <strong>Course:</strong> {reviewDetail.course}
-          </p>
-          <p>
-            <strong>Exam Period:</strong> {reviewDetail.period}
-          </p>
-          <p>
-            <strong>Message:</strong> {reviewDetail.message}
-          </p>
-          <p>
-            <strong>Requested At:</strong>{" "}
-            {new Date(reviewDetail.created_at).toLocaleString()}
-          </p>
-        </div>
-      ) : (
-        <p className="text-gray-500">No details available.</p>
+        <>
+          <div className="grades-card">
+            <h2 className="grades-title">Review Request Details</h2>
+            {reviewDetail ? (
+              <div className="grades-parse-grid">
+                <div>
+                  <label>Course:</label>
+                  <input type="text" readOnly value={reviewDetail.course} />
+                </div>
+                <div>
+                  <label>Exam Period:</label>
+                  <input type="text" readOnly value={reviewDetail.period} />
+                </div>
+                <div>
+                  <label>Message:</label>
+                  <input type="text" readOnly value={reviewDetail.message} />
+                </div>
+                <div>
+                  <label>Requested At:</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={new Date(reviewDetail.created_at).toLocaleString()}
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="text-gray-500">No details available.</p>
+            )}
+          </div>
+
+          <div className="grades-card">
+            <h2 className="grades-title">Send Reply</h2>
+            <form onSubmit={handleSubmitReply} className="grades-parse-grid">
+              <div>
+                <label>Action:</label>
+                <select
+                  className="viewgrades-textarea"
+                  value={replyStatus}
+                  onChange={(e) => setReplyStatus(e.target.value)}
+                >
+                  <option value="accepted">Accept</option>
+                  <option value="denied">Deny</option>
+                </select>
+              </div>
+
+              <div>
+                <label>Message to Student:</label>
+                <textarea
+                  className="viewgrades-textarea"
+                  rows={4}
+                  maxLength={500}
+                  value={replyMessage}
+                  onChange={(e) => setReplyMessage(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <label>File Link (optional):</label>
+                <input
+                  className="viewgrades-textarea"
+                  type="url"
+                  placeholder="https://drive.google.com/..."
+                  value={attachmentPath}
+                  onChange={(e) => setAttachmentPath(e.target.value)}
+                />
+              </div>
+
+              <button type="submit" className="viewgrades-confirm">
+                Send Reply
+              </button>
+            </form>
+          </div>
+        </>
       )}
-    </div>
-
-    {/* Right: Reply Form */}
-    <div>
-      <h2 className="text-xl font-semibold mb-4">Send Reply</h2>
-      <form onSubmit={handleSubmitReply} className="space-y-4">
-        <div>
-          <label className="block font-medium mb-1">Action:</label>
-          <select
-            value={replyStatus}
-            onChange={(e) => setReplyStatus(e.target.value)}
-            className="w-full p-2 border rounded"
-          >
-            <option value="accepted">Accept</option>
-            <option value="denied">Deny</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="block font-medium mb-1">Message to Student:</label>
-          <textarea
-            value={replyMessage}
-            onChange={(e) => setReplyMessage(e.target.value)}
-            className="w-full p-2 border rounded"
-            rows={4}
-            maxLength={500}
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block font-medium mb-1">File Link (optional):</label>
-          <input
-            type="url"
-            value={attachmentPath}
-            onChange={(e) => setAttachmentPath(e.target.value)}
-            className="w-full p-2 border rounded"
-            placeholder="https://drive.google.com/..."
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition"
-        >
-          Send Reply
-        </button>
-      </form>
-    </div>
-  </div>
-)}
-
     </div>
   );
 };

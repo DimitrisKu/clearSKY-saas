@@ -274,7 +274,7 @@ body {
 }
 
 .grades-controls button:hover {
-  background-color: var(--clear-glow);
+  background-color: rgb(63, 74, 99);
 }
 
 .grades-parse-grid {
@@ -313,7 +313,7 @@ body {
 }
 
 .confirm-btn:hover {
-  background-color: var(--clear-glow);
+  background-color: rgb(63, 74, 99);
 }
 
 .cancel-btn {
@@ -451,6 +451,7 @@ body {
   box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
   padding: 24px;
   margin-bottom: 32px;
+  color: black;
 }
 
 .viewgrades-table {
@@ -552,4 +553,27 @@ body {
 .viewgrades-highlight {
   color: var(--clear-dark);
   font-weight: 500;
+}
+
+.register-field {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.register-field label {
+  display: block;
+  margin-bottom: 6px;
+  color: (var(--clear-dark));
+  font-weight: 500;
+}
+
+.register-field input {
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  background-color: white;
+  border: 1px solid #334155;
+  color: black;
+  border-radius: 6px;
+  outline: none;
 }

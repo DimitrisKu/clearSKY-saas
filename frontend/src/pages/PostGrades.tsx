@@ -33,7 +33,6 @@ const PostGrades = () => {
       });
 
       setParsedInfo(response.data);
-      setFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -73,11 +72,16 @@ const PostGrades = () => {
       formData.append("file", file);
     }
 
+
+
     try {
       const endpoint = `${API}/grades/upload/${gradesType}`;
       await axios.post(endpoint, formData, {
         headers: authService.getAuthHeaders(),
       });
+
+      setFile(null);
+
 
       toast.success(`Grades uploaded successfully! ${gradesType.toUpperCase()} grades posted.`);
       setFile(null);
