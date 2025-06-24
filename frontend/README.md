@@ -1,4 +1,4 @@
-# Frontend – clearSKY User Management
+# Frontend – clearSKY 
 
 ## Overview
 
